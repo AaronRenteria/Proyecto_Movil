@@ -9,7 +9,7 @@ import {
     StyleSheet
 } from 'react-native';
 
-export default function IntercambiosDirectos() {
+export default function IntercambiosDirectos({ navigation }) {
     return (
         <SafeAreaView style={styles.container}>
             <ScrollView contentContainerStyle={styles.content}>
@@ -82,9 +82,16 @@ export default function IntercambiosDirectos() {
                     </View>
                 </View>
 
-                <Pressable style={styles.back}>
-                    <Text style={styles.backText}>Regresar</Text>
-                </Pressable>
+                <View style={styles.navigationButtons}>
+                    <Pressable
+                        style={styles.btnBack}
+                        onPress={() => navigation.navigate('Inicios')}
+                    >
+                        <Text style={styles.btnBackText}>
+                            Regresar al Menu
+                        </Text>
+                    </Pressable>
+                </View>
 
             </ScrollView>
         </SafeAreaView>
@@ -171,15 +178,38 @@ const styles = StyleSheet.create({
         color: '#FFF',
         fontWeight: 'bold'
     },
+    navigationButtons: {
+        flexDirection: 'row',
+        gap: 12,
+        marginTop: 10
+    },
     back: {
+        flex: 1,
+        backgroundColor: '#334155',
+        padding: 14,
+        borderRadius: 8,
+        alignItems: 'center'
+    },
+    next: {
+        flex: 1,
+        backgroundColor: '#4F46E5',
+        padding: 14,
+        borderRadius: 8,
+        alignItems: 'center'
+    },
+    navigationText: {
+        color: '#FFF',
+        fontWeight: 'bold'
+    },
+    btnBack: {
         backgroundColor: '#334155',
         padding: 14,
         borderRadius: 8,
         alignItems: 'center',
         marginTop: 10
     },
-    backText: {
-        color: '#FFF',
+    btnBackText: {
+        color: '#94A3B8',
         fontWeight: 'bold'
     }
 });

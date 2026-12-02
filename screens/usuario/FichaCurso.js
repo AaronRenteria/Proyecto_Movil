@@ -1,4 +1,3 @@
-
 import React from 'react';
 import {
     SafeAreaView,
@@ -17,7 +16,7 @@ const lecciones = [
     { id: '5', titulo: 'Proyecto final', duracion: '35 min' }
 ];
 
-export default function FichaCurso() {
+export default function FichaCurso({ navigation }) {
     return (
         <SafeAreaView style={styles.container}>
             <ScrollView contentContainerStyle={styles.content}>
@@ -88,6 +87,15 @@ export default function FichaCurso() {
                         <Text style={styles.btnText}>Canjear curso</Text>
                     </Pressable>
                 </View>
+
+                <Pressable
+                    style={styles.btnBack}
+                    onPress={() => navigation.navigate('Inicios')}
+                >
+                    <Text style={styles.btnBackText}>
+                        Regresar al Menu
+                    </Text>
+                </Pressable>
             </ScrollView>
         </SafeAreaView>
     );
@@ -259,5 +267,19 @@ const styles = StyleSheet.create({
     btnText: {
         color: '#FFFFFF',
         fontWeight: 'bold'
+    },
+    btnNext: {
+        backgroundColor: '#4F46E5',
+        padding: 14,
+        borderRadius: 8,
+        alignItems: 'center',
+        marginTop: 20
+    },
+    btnBack: {
+        backgroundColor: '#334155',
+        padding: 14,
+        borderRadius: 8,
+        alignItems: 'center',
+        marginTop: 10
     }
 });

@@ -1,4 +1,3 @@
-
 import React from 'react';
 import {
     SafeAreaView,
@@ -26,7 +25,7 @@ const cursos = [
     { id: '4', sigla: 'C#', titulo: 'Primeros pasos con C#', instructor: 'Diego Martín', duracion: '45 min', creditos: 30 },
 ];
 
-export default function HomeCatalogo() {
+export default function HomeCatalogo({ navigation }) {
     return (
         <SafeAreaView style={styles.container}>
             <FlatList
@@ -35,16 +34,10 @@ export default function HomeCatalogo() {
                 contentContainerStyle={styles.content}
                 ListHeaderComponent={
                     <View>
-<<<<<<< HEAD
-                        <Text style={styles.step}>Plataforma Nexo</Text>
-                        <Text style={styles.title}>Hola, Lucía 👋</Text>
-                        <Text style={styles.sub}>¿Qué quieres aprender hoy?</Text>
-=======
                         <Text style={styles.title}>Hola, Lucía</Text>
                         <Text style={styles.sub}>
                             ¿Qué quieres aprender hoy?
                         </Text>
->>>>>>> 422d5aa (Proyecto acabado)
 
                         <View style={styles.creditCard}>
                             <Text style={styles.creditLabel}>
@@ -58,23 +51,6 @@ export default function HomeCatalogo() {
                             </Text>
                         </View>
 
-<<<<<<< HEAD
-                        <Text style={styles.section}>Explora por categoría</Text>
-                        <FlatList
-                            data={categorias}
-                            keyExtractor={item => item.id}
-                            horizontal={true}
-                            showsHorizontalScrollIndicator={false}
-                            ItemSeparatorComponent={() => <View style={{ width: 8 }} />}
-                            renderItem={({ item }) => (
-                                <Pressable style={styles.catChip}>
-                                    <Text style={styles.catText}>{item.nombre}</Text>
-                                </Pressable>
-                            )}
-                        />
-
-                        <Text style={[styles.section, { marginTop: 25 }]}>Cursos disponibles</Text>
-=======
                         <View style={styles.sectionHeader}>
                             <Text style={styles.section}>
                                 Explora por categoría
@@ -104,7 +80,6 @@ export default function HomeCatalogo() {
                                 4 cursos
                             </Text>
                         </View>
->>>>>>> 422d5aa (Proyecto acabado)
                     </View>
                 }
                 renderItem={({ item }) => (
@@ -114,11 +89,6 @@ export default function HomeCatalogo() {
                                 {item.sigla}
                             </Text>
                         </View>
-<<<<<<< HEAD
-                        <View style={{ flex: 1 }}>
-                            <Text style={styles.cardTitle}>{item.titulo}</Text>
-                            <Text style={styles.cardSub}>{item.instructor} • {item.duracion}</Text>
-=======
 
                         <View style={styles.cardInfo}>
                             <Text style={styles.cardTitle}>
@@ -137,121 +107,30 @@ export default function HomeCatalogo() {
                                 {item.creditos}
                             </Text>
                             <Text style={styles.creditUnit}>créditos</Text>
->>>>>>> 422d5aa (Proyecto acabado)
                         </View>
                     </Pressable>
                 )}
                 ItemSeparatorComponent={() => (
                     <View style={{ height: 12 }} />
                 )}
+                ListFooterComponent={
+                    <View style={styles.navigationButtons}>
+                        <Pressable
+                            style={styles.btnBack}
+                            onPress={() => navigation.navigate('Inicios')}
+                        >
+                            <Text style={styles.btnBackText}>
+                                Regresar al Menu
+                            </Text>
+                        </Pressable>
+                    </View>
+                }
             />
         </SafeAreaView>
     );
 }
 
 const styles = StyleSheet.create({
-<<<<<<< HEAD
-    container: { 
-        flex: 1, 
-        backgroundColor: '#0F172A' // Fondo principal oscuro
-    },
-    content: { 
-        padding: 20, 
-        paddingTop: 40 
-    },
-    step: {
-        fontSize: 12,
-        color: '#818CF8',
-        fontWeight: 'bold',
-        marginBottom: 4
-    },
-    title: { 
-        fontSize: 24, 
-        fontWeight: 'bold', 
-        color: '#FFFFFF', 
-        marginBottom: 4 
-    },
-    sub: { 
-        fontSize: 14, 
-        color: '#94A3B8', 
-        marginBottom: 20 
-    },
-    creditCard: { 
-        backgroundColor: '#1E293B', 
-        borderColor: '#334155',
-        borderWidth: 1,
-        borderRadius: 8, 
-        padding: 20, 
-        marginBottom: 20 
-    },
-    creditLabel: { 
-        color: '#94A3B8', 
-        fontSize: 14 
-    },
-    creditValue: { 
-        color: '#818CF8', 
-        fontSize: 28, 
-        fontWeight: 'bold', 
-        marginTop: 4 
-    },
-    section: { 
-        color: '#FFFFFF', 
-        fontSize: 18, 
-        fontWeight: 'bold', 
-        marginBottom: 12 
-    },
-    catChip: { 
-        backgroundColor: '#1E293B', 
-        borderColor: '#334155', 
-        borderWidth: 1, 
-        borderRadius: 8, 
-        paddingVertical: 10, 
-        paddingHorizontal: 16 
-    },
-    catText: { 
-        color: '#818CF8', 
-        fontWeight: '600' 
-    },
-    card: { 
-        flexDirection: 'row', 
-        alignItems: 'center', 
-        gap: 12, 
-        backgroundColor: '#1E293B', 
-        borderColor: '#334155', 
-        borderWidth: 1, 
-        borderRadius: 8, 
-        padding: 15 
-    },
-    thumb: { 
-        width: 48, 
-        height: 48, 
-        borderRadius: 8, 
-        backgroundColor: '#4F46E5', 
-        alignItems: 'center', 
-        justifyContent: 'center' 
-    },
-    thumbText: { 
-        color: '#FFFFFF', 
-        fontWeight: 'bold', 
-        fontSize: 16 
-    },
-    cardTitle: { 
-        color: '#FFFFFF', 
-        fontSize: 14, 
-        fontWeight: '600' 
-    },
-    cardSub: { 
-        color: '#94A3B8', 
-        fontSize: 12, 
-        marginTop: 4 
-    },
-    price: { 
-        color: '#818CF8', 
-        fontWeight: 'bold',
-        fontSize: 14
-    },
-});
-=======
     container: {
         flex: 1,
         backgroundColor: '#0F172A'
@@ -389,6 +268,30 @@ const styles = StyleSheet.create({
         color: '#94A3B8',
         fontSize: 9,
         marginTop: 3
+    },
+    navigationButtons: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        gap: 12,
+        marginTop: 25
+    },
+    btnBack: {
+        flex: 1,
+        backgroundColor: '#334155',
+        padding: 14,
+        borderRadius: 9,
+        alignItems: 'center'
+    },
+    btnNext: {
+        flex: 1,
+        backgroundColor: '#4F46E5',
+        padding: 14,
+        borderRadius: 9,
+        alignItems: 'center'
+    },
+    btnText: {
+        color: '#FFFFFF',
+        fontSize: 13,
+        fontWeight: 'bold'
     }
 });
->>>>>>> 422d5aa (Proyecto acabado)

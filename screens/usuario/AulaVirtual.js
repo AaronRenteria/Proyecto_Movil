@@ -1,5 +1,5 @@
-
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { useRouter } from 'expo-router';
 import {
     SafeAreaView,
     ScrollView,
@@ -8,16 +8,31 @@ import {
     Pressable,
     StyleSheet
 } from 'react-native';
-
-const lecciones = [
-    { id: '1', titulo: 'Introducción a React', duracion: '10 min', estado: 'Completada' },
-    { id: '2', titulo: 'Fundamentos de React', duracion: '20 min', estado: 'En curso' },
-    { id: '3', titulo: 'Componentes y propiedades', duracion: '25 min', estado: 'Pendiente' },
-    { id: '4', titulo: 'Estados y eventos', duracion: '30 min', estado: 'Pendiente' },
-    { id: '5', titulo: 'Proyecto final', duracion: '35 min', estado: 'Pendiente' }
-];
+import {
+    obtenerLecciones,
+    calcularProgreso,
+    completarLeccionActual,
+    reiniciarCurso
+} from '../../services/usuariosService';
 
 export default function AulaVirtual() {
+    const router = useRouter();
+    const [lecciones, setLecciones] = useState([]);
+    const [resultado, setResultado] = useState(null);
+
+    useEffect(() => {
+        obtenerLecciones().then(setLecciones);
+    }, []);
+
+    const ejecutar = async accion => {
+        const respuesta = await accion();
+        setResultado(respuesta);
+        if (respuesta.ok) setLecciones(respuesta.datos);
+    };
+
+    const { completadas, total, porcentaje, actual } = calcularProgreso(lecciones);
+    const terminado = total > 0 && completadas === total;
+
     return (
         <SafeAreaView style={styles.container}>
             <ScrollView contentContainerStyle={styles.content}>
@@ -34,22 +49,21 @@ export default function AulaVirtual() {
                         <View style={styles.videoProgress}>
                             <View style={styles.videoProgressBar} />
                         </View>
-                        <Text style={styles.videoTime}>20:00</Text>
+                        <Text style={styles.videoTime}>{actual?.duracion.replace(' min', ':00') ?? '00:00'}</Text>
                     </View>
                 </View>
 
-                <View style={styles.lessonInfo}>
-                    <Text style={styles.lessonLabel}>LECCIÓN 2</Text>
-                    <Text style={styles.lessonTitle}>Fundamentos de React</Text>
-                    <Text style={styles.description}>
-                        Conoce los conceptos básicos de React y aprende cómo
-                        funcionan sus componentes.
-                    </Text>
-                </View>
+                {actual && (
+                    <View style={styles.lessonInfo}>
+                        <Text style={styles.lessonLabel}>LECCIÓN {actual.id}</Text>
+                        <Text style={styles.lessonTitle}>{actual.titulo}</Text>
+                        <Text style={styles.description}>{actual.descripcion}</Text>
+                    </View>
+                )}
 
                 <View style={styles.courseHeader}>
                     <Text style={styles.section}>Contenido del curso</Text>
-                    <Text style={styles.totalLessons}>5 lecciones</Text>
+                    <Text style={styles.totalLessons}>{total} lecciones</Text>
                 </View>
 
                 {lecciones.map(item => (
@@ -75,14 +89,38 @@ export default function AulaVirtual() {
 
                 <View style={styles.progressCard}>
                     <Text style={styles.progressLabel}>Progreso general</Text>
-                    <Text style={styles.progressValue}>40%</Text>
+                    <Text style={styles.progressValue}>{porcentaje}%</Text>
                     <View style={styles.progressBackground}>
-                        <View style={styles.progressBar} />
+                        <View style={[styles.progressBar, { width: `${porcentaje}%` }]} />
                     </View>
                     <Text style={styles.progressDescription}>
-                        Has completado 2 de 5 lecciones.
+                        Has completado {completadas} de {total} lecciones.
                     </Text>
                 </View>
+
+                <Pressable
+                    style={styles.btnNext}
+                    onPress={() => ejecutar(terminado ? reiniciarCurso : completarLeccionActual)}
+                >
+                    <Text style={styles.btnNextText}>
+                        {terminado ? 'Reiniciar curso' : 'Marcar lección como completada'}
+                    </Text>
+                </Pressable>
+
+                {resultado && (
+                    <Text style={resultado.ok ? styles.mensajeOk : styles.mensajeError}>
+                        {resultado.mensaje}
+                    </Text>
+                )}
+
+                <Pressable
+                    style={styles.btnBack}
+                    onPress={() => router.navigate('/')}
+                >
+                    <Text style={styles.btnBackText}>
+                        Regresar al Menu
+                    </Text>
+                </Pressable>
             </ScrollView>
         </SafeAreaView>
     );
@@ -277,9 +315,35 @@ const styles = StyleSheet.create({
         backgroundColor: '#4F46E5',
         borderRadius: 8
     },
+    btnNext: {
+        backgroundColor: '#4F46E5',
+        padding: 14,
+        borderRadius: 8,
+        alignItems: 'center',
+        marginTop: 24
+    },
+    btnNextText: {
+        color: '#FFFFFF',
+        fontWeight: 'bold',
+        fontSize: 14
+    },
+    btnBack: {
+        backgroundColor: '#334155',
+        padding: 14,
+        borderRadius: 8,
+        alignItems: 'center',
+        marginTop: 10
+    },
+    btnBackText: {
+        color: '#CBD5E1',
+        fontWeight: 'bold',
+        fontSize: 14
+    },
     progressDescription: {
         color: '#94A3B8',
         fontSize: 11,
         marginTop: 8
-    }
+    },
+    mensajeOk: { color: '#4ADE80', fontSize: 13, fontWeight: '600', textAlign: 'center', marginTop: 10 },
+    mensajeError: { color: '#F87171', fontSize: 13, fontWeight: '600', textAlign: 'center', marginTop: 10 },
 });

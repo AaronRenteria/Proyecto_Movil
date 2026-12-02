@@ -1,5 +1,5 @@
-
 import React, { useState } from 'react';
+import { useRouter } from 'expo-router';
 import {
     SafeAreaView,
     ScrollView,
@@ -7,40 +7,39 @@ import {
     Text,
     TextInput,
     Pressable,
-    StyleSheet,
-    Alert
+    StyleSheet
 } from 'react-native';
+import { registrarCuenta } from '../../services/usuariosService';
 
-export default function Registro({ irLogin }) {
+export default function Registro() {
+    const router = useRouter();
+    const [tipoCuenta, setTipoCuenta] = useState('Usuario');
+    const [datos, setDatos] = useState({
+        codigo: '',
+        correo: '',
+        nombre: '',
+        contrasena: '',
+        confirmacion: '',
+        aceptaTerminos: false
+    });
+    const [resultado, setResultado] = useState(null);
 
-    const [correo, setCorreo] = useState('');
-    const [nombre, setNombre] = useState('');
-    const [password, setPassword] = useState('');
-    const [confirmar, setConfirmar] = useState('');
-    const [aceptar, setAceptar] = useState(false);
+    const actualizar = (campo, valor) => {
+        setDatos(prev => ({ ...prev, [campo]: valor }));
+        setResultado(null);
+    };
 
-    const crearCuenta = () => {
-        if (!correo || !nombre || !password || !confirmar) {
-            Alert.alert('Error', 'Completa todos los campos');
-            return;
+    const crear = async () => {
+        const respuesta = await registrarCuenta({ ...datos, tipoCuenta });
+        setResultado(respuesta);
+        if (respuesta.ok) {
+            router.replace({ pathname: '/InicioSesion', params: { correo: respuesta.datos.correo } });
         }
+    };
 
-        if (password !== confirmar) {
-            Alert.alert('Error', 'Las contraseñas no coinciden');
-            return;
-        }
-
-        if (password.length < 8) {
-            Alert.alert('Error', 'La contraseña debe tener al menos 8 caracteres');
-            return;
-        }
-
-        if (!aceptar) {
-            Alert.alert('Error', 'Acepta los términos de uso');
-            return;
-        }
-
-        Alert.alert('Registro completado');
+    const irALogin = () => {
+        if (router.canGoBack()) router.back();
+        else router.replace('/InicioSesion');
     };
 
     return (
@@ -62,15 +61,78 @@ export default function Registro({ irLogin }) {
 
                 <View style={styles.form}>
 
+                    <Text style={styles.label}>Tipo de cuenta</Text>
+
+                    <View style={styles.accountTypeContainer}>
+
+                        <Pressable
+                            style={[
+                                styles.accountTypeButton,
+                                tipoCuenta === 'Usuario' && styles.accountTypeSelected
+                            ]}
+                            onPress={() => setTipoCuenta('Usuario')}
+                        >
+                            <Text style={[
+                                styles.accountTypeText,
+                                tipoCuenta === 'Usuario' && styles.accountTypeTextSelected
+                            ]}>
+                                Usuario
+                            </Text>
+                        </Pressable>
+
+                        <Pressable
+                            style={[
+                                styles.accountTypeButton,
+                                tipoCuenta === 'Administrador' && styles.accountTypeSelected
+                            ]}
+                            onPress={() => setTipoCuenta('Administrador')}
+                        >
+                            <Text style={[
+                                styles.accountTypeText,
+                                tipoCuenta === 'Administrador' && styles.accountTypeTextSelected
+                            ]}>
+                                Administrador
+                            </Text>
+                        </Pressable>
+
+                    </View>
+
+                    {tipoCuenta === 'Administrador' && (
+                        <View style={styles.adminContainer}>
+
+                            <Text style={styles.adminTitle}>
+                                Verificación de administrador
+                            </Text>
+
+                            <Text style={styles.adminDescription}>
+                                Ingresa el código de autorización proporcionado para crear una cuenta de administrador.
+                            </Text>
+
+                            <Text style={styles.label}>
+                                Token o código de administrador
+                            </Text>
+
+                            <TextInput
+                                style={styles.input}
+                                placeholder="Ingresa tu código de administrador"
+                                placeholderTextColor="#94A3B8"
+                                keyboardType="numeric"
+                                value={datos.codigo}
+                                onChangeText={valor => actualizar('codigo', valor)}
+                            />
+
+                        </View>
+                    )}
+
                     <Text style={styles.label}>Correo electrónico</Text>
                     <TextInput
                         style={styles.input}
                         placeholder="lucia.torres@email.com"
                         placeholderTextColor="#94A3B8"
-                        value={correo}
-                        onChangeText={setCorreo}
                         keyboardType="email-address"
                         autoCapitalize="none"
+                        value={datos.correo}
+                        onChangeText={valor => actualizar('correo', valor)}
                     />
 
                     <Text style={styles.label}>Nombre completo</Text>
@@ -78,8 +140,8 @@ export default function Registro({ irLogin }) {
                         style={styles.input}
                         placeholder="Lucía Torres"
                         placeholderTextColor="#94A3B8"
-                        value={nombre}
-                        onChangeText={setNombre}
+                        value={datos.nombre}
+                        onChangeText={valor => actualizar('nombre', valor)}
                     />
 
                     <Text style={styles.label}>Contraseña</Text>
@@ -87,9 +149,9 @@ export default function Registro({ irLogin }) {
                         style={styles.input}
                         placeholder="********"
                         placeholderTextColor="#94A3B8"
-                        value={password}
-                        onChangeText={setPassword}
                         secureTextEntry
+                        value={datos.contrasena}
+                        onChangeText={valor => actualizar('contrasena', valor)}
                     />
 
                     <Text style={styles.helper}>
@@ -101,20 +163,17 @@ export default function Registro({ irLogin }) {
                         style={styles.input}
                         placeholder="********"
                         placeholderTextColor="#94A3B8"
-                        value={confirmar}
-                        onChangeText={setConfirmar}
                         secureTextEntry
+                        value={datos.confirmacion}
+                        onChangeText={valor => actualizar('confirmacion', valor)}
                     />
 
                     <Pressable
                         style={styles.termsContainer}
-                        onPress={() => setAceptar(!aceptar)}
+                        onPress={() => actualizar('aceptaTerminos', !datos.aceptaTerminos)}
                     >
-                        <View style={[
-                            styles.checkbox,
-                            aceptar && styles.checkboxActive
-                        ]}>
-                            {aceptar && <Text style={styles.checkText}>✓</Text>}
+                        <View style={[styles.checkbox, datos.aceptaTerminos && styles.checkboxActivo]}>
+                            {datos.aceptaTerminos && <Text style={styles.checkboxMarca}>✓</Text>}
                         </View>
 
                         <Text style={styles.termsText}>
@@ -122,19 +181,26 @@ export default function Registro({ irLogin }) {
                         </Text>
                     </Pressable>
 
-                    <Pressable style={styles.button} onPress={crearCuenta}>
+                    {resultado && (
+                        <Text style={resultado.ok ? styles.mensajeOk : styles.mensajeError}>
+                            {resultado.mensaje}
+                        </Text>
+                    )}
+
+                    <Pressable style={styles.button} onPress={crear}>
                         <Text style={styles.buttonText}>Crear mi cuenta</Text>
                     </Pressable>
 
                     <View style={styles.accountBox}>
                         <Text style={styles.accountText}>¿Ya tienes cuenta?</Text>
 
-                        <Pressable onPress={irLogin}>
+                        <Pressable onPress={irALogin}>
                             <Text style={styles.loginText}>Iniciar sesión</Text>
                         </Pressable>
                     </View>
 
                 </View>
+
             </ScrollView>
         </SafeAreaView>
     );
@@ -205,6 +271,59 @@ const styles = StyleSheet.create({
         color: '#E2E8F0'
     },
 
+    accountTypeContainer: {
+        flexDirection: 'row',
+        gap: 10,
+        marginBottom: 10
+    },
+
+    accountTypeButton: {
+        flex: 1,
+        backgroundColor: '#1E293B',
+        borderWidth: 1,
+        borderColor: '#334155',
+        padding: 15,
+        borderRadius: 10,
+        alignItems: 'center'
+    },
+
+    accountTypeSelected: {
+        backgroundColor: '#4F46E5',
+        borderColor: '#818CF8'
+    },
+
+    accountTypeText: {
+        color: '#94A3B8',
+        fontSize: 14,
+        fontWeight: 'bold'
+    },
+
+    accountTypeTextSelected: {
+        color: '#FFFFFF'
+    },
+
+    adminContainer: {
+        backgroundColor: '#1E293B',
+        borderWidth: 1,
+        borderColor: '#4F46E5',
+        borderRadius: 10,
+        padding: 14,
+        gap: 10,
+        marginBottom: 8
+    },
+
+    adminTitle: {
+        fontSize: 15,
+        fontWeight: 'bold',
+        color: '#818CF8'
+    },
+
+    adminDescription: {
+        fontSize: 12,
+        color: '#94A3B8',
+        lineHeight: 18
+    },
+
     input: {
         height: 49,
         backgroundColor: '#1E293B',
@@ -235,19 +354,7 @@ const styles = StyleSheet.create({
         borderWidth: 1,
         borderColor: '#334155',
         borderRadius: 5,
-        marginRight: 9,
-        alignItems: 'center',
-        justifyContent: 'center'
-    },
-
-    checkboxActive: {
-        backgroundColor: '#4F46E5',
-        borderColor: '#4F46E5'
-    },
-
-    checkText: {
-        color: '#FFFFFF',
-        fontWeight: 'bold'
+        marginRight: 9
     },
 
     termsText: {
@@ -291,6 +398,49 @@ const styles = StyleSheet.create({
         color: '#818CF8',
         fontWeight: 'bold',
         marginTop: 5
-    }
+    },
 
+    navigationButtons: {
+        flexDirection: 'row',
+        gap: 12,
+        marginTop: 20
+    },
+
+    back: {
+        flex: 1,
+        backgroundColor: '#334155',
+        padding: 14,
+        borderRadius: 8,
+        alignItems: 'center'
+    },
+
+    next: {
+        flex: 1,
+        backgroundColor: '#4F46E5',
+        padding: 14,
+        borderRadius: 8,
+        alignItems: 'center'
+    },
+
+    navigationText: {
+        color: '#FFFFFF',
+        fontWeight: 'bold',
+        fontSize: 12,
+        textAlign: 'center'
+    },
+    btnBack: {
+        backgroundColor: '#334155',
+        padding: 14,
+        borderRadius: 8,
+        alignItems: 'center',
+        marginTop: 10
+    },
+    btnBackText: {
+        color: '#94A3B8',
+        fontWeight: 'bold'
+    },
+    checkboxActivo: { backgroundColor: '#4F46E5', borderColor: '#4F46E5', alignItems: 'center', justifyContent: 'center' },
+    checkboxMarca: { color: '#FFFFFF', fontSize: 12, fontWeight: 'bold' },
+    mensajeOk: { color: '#4ADE80', fontSize: 13, fontWeight: '600', textAlign: 'center', marginTop: 10 },
+    mensajeError: { color: '#F87171', fontSize: 13, fontWeight: '600', textAlign: 'center', marginTop: 10 },
 });

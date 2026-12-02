@@ -1,5 +1,5 @@
-
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { useRouter } from 'expo-router';
 import {
     SafeAreaView,
     ScrollView,
@@ -9,59 +9,38 @@ import {
     Pressable,
     StyleSheet
 } from 'react-native';
-
-const categorias = [
-    'Todos',
-    'Programación',
-    'Diseño',
-    'Marketing',
-    'Idiomas'
-];
-
-const cursos = [
-    {
-        id: '1',
-        titulo: 'React desde cero',
-        instructor: 'María González',
-        categoria: 'Programación',
-        creditos: '50 créditos',
-        nivel: 'Principiante',
-        calificacion: '4.8',
-        inicial: 'R'
-    },
-    {
-        id: '2',
-        titulo: 'Diseño con Figma',
-        instructor: 'Carlos Méndez',
-        categoria: 'Diseño',
-        creditos: '40 créditos',
-        nivel: 'Intermedio',
-        calificacion: '4.9',
-        inicial: 'F'
-    },
-    {
-        id: '3',
-        titulo: 'JavaScript básico',
-        instructor: 'Andrea López',
-        categoria: 'Programación',
-        creditos: '60 créditos',
-        nivel: 'Principiante',
-        calificacion: '4.7',
-        inicial: 'J'
-    },
-    {
-        id: '4',
-        titulo: 'Marketing digital',
-        instructor: 'Luis Ramírez',
-        categoria: 'Marketing',
-        creditos: '35 créditos',
-        nivel: 'Principiante',
-        calificacion: '4.6',
-        inicial: 'M'
-    }
-];
+import {
+    CATEGORIAS,
+    obtenerFiltros,
+    buscarCursos,
+    limpiarFiltros
+} from '../../services/usuariosService';
 
 export default function BusquedaFiltros() {
+    const router = useRouter();
+    const [texto, setTexto] = useState('');
+    const [categoria, setCategoria] = useState('Todos');
+    const [cursos, setCursos] = useState([]);
+    const [listo, setListo] = useState(false);
+
+    useEffect(() => {
+        obtenerFiltros().then(filtros => {
+            setTexto(filtros.texto);
+            setCategoria(filtros.categoria);
+            setListo(true);
+        });
+    }, []);
+
+    useEffect(() => {
+        if (listo) buscarCursos(texto, categoria).then(setCursos);
+    }, [texto, categoria, listo]);
+
+    const limpiar = async () => {
+        const filtros = await limpiarFiltros();
+        setTexto(filtros.texto);
+        setCategoria(filtros.categoria);
+    };
+
     return (
         <SafeAreaView style={styles.container}>
             <ScrollView contentContainerStyle={styles.content}>
@@ -76,32 +55,39 @@ export default function BusquedaFiltros() {
                         style={styles.searchInput}
                         placeholder="Buscar cursos..."
                         placeholderTextColor="#94A3B8"
-                        editable={false}
+                        value={texto}
+                        onChangeText={setTexto}
                     />
                 </View>
 
                 <View style={styles.filterHeader}>
                     <Text style={styles.sectionTitle}>Categorías</Text>
-                    <Text style={styles.clearText}>Limpiar filtros</Text>
+                    <Pressable onPress={limpiar}>
+                        <Text style={styles.clearText}>Limpiar filtros</Text>
+                    </Pressable>
                 </View>
 
                 <View style={styles.categories}>
-                    {categorias.map((categoria, index) => (
-                        <Pressable
-                            key={categoria}
-                            style={[
-                                styles.categoryButton,
-                                index === 0 && styles.categorySelected
-                            ]}
-                        >
-                            <Text style={[
-                                styles.categoryText,
-                                index === 0 && styles.categorySelectedText
-                            ]}>
-                                {categoria}
-                            </Text>
-                        </Pressable>
-                    ))}
+                    {CATEGORIAS.map(item => {
+                        const seleccionada = item === categoria;
+                        return (
+                            <Pressable
+                                key={item}
+                                onPress={() => setCategoria(item)}
+                                style={[
+                                    styles.categoryButton,
+                                    seleccionada && styles.categorySelected
+                                ]}
+                            >
+                                <Text style={[
+                                    styles.categoryText,
+                                    seleccionada && styles.categorySelectedText
+                                ]}>
+                                    {item}
+                                </Text>
+                            </Pressable>
+                        );
+                    })}
                 </View>
 
                 <View style={styles.filterRow}>
@@ -118,11 +104,13 @@ export default function BusquedaFiltros() {
 
                 <View style={styles.resultsHeader}>
                     <Text style={styles.sectionTitle}>Cursos disponibles</Text>
-                    <Text style={styles.resultsCount}>4 resultados</Text>
+                    <Text style={styles.resultsCount}>
+                        {cursos.length} {cursos.length === 1 ? 'resultado' : 'resultados'}
+                    </Text>
                 </View>
 
                 {cursos.map(curso => (
-                    <View key={curso.id} style={styles.courseCard}>
+                    <Pressable key={curso.id} style={styles.courseCard} onPress={() => router.push('/FichaCurso')}>
                         <View style={styles.courseTop}>
                             <View style={styles.courseImage}>
                                 <Text style={styles.courseInitial}>
@@ -142,15 +130,26 @@ export default function BusquedaFiltros() {
                                 </Text>
                             </View>
 
-                            <Text style={styles.rating}>★ {curso.calificacion}</Text>
+                            <Text style={styles.rating}>
+                                ★ {curso.calificacion}
+                            </Text>
                         </View>
 
                         <View style={styles.courseFooter}>
                             <Text style={styles.level}>{curso.nivel}</Text>
-                            <Text style={styles.credits}>{curso.creditos}</Text>
+                            <Text style={styles.credits}>{curso.creditos} créditos</Text>
                         </View>
-                    </View>
+                    </Pressable>
                 ))}
+
+                <Pressable
+                    style={styles.btnBack}
+                    onPress={() => router.navigate('/')}
+                >
+                    <Text style={styles.btnBackText}>
+                        Regresar al Menu
+                    </Text>
+                </Pressable>
             </ScrollView>
         </SafeAreaView>
     );
@@ -336,5 +335,29 @@ const styles = StyleSheet.create({
         color: '#34D399',
         fontSize: 11,
         fontWeight: 'bold'
+    },
+    btnNext: {
+        backgroundColor: '#4F46E5',
+        padding: 14,
+        borderRadius: 8,
+        alignItems: 'center',
+        marginTop: 24
+    },
+    btnNextText: {
+        color: '#FFFFFF',
+        fontWeight: 'bold',
+        fontSize: 14
+    },
+    btnBack: {
+        backgroundColor: '#334155',
+        padding: 14,
+        borderRadius: 8,
+        alignItems: 'center',
+        marginTop: 10
+    },
+    btnBackText: {
+        color: '#CBD5E1',
+        fontWeight: 'bold',
+        fontSize: 14
     }
 });

@@ -60,7 +60,7 @@ const actividades = [
     }
 ];
 
-export default function DashboardInstructor() {
+export default function DashboardInstructor({ navigation }) {
     return (
         <SafeAreaView style={styles.container}>
             <ScrollView contentContainerStyle={styles.content}>
@@ -155,10 +155,14 @@ export default function DashboardInstructor() {
 
                 <View style={styles.activityCard}>
                     {actividades.map((actividad, index) => (
-                        <View key={actividad.id} style={[
-                            styles.activityItem,
-                            index !== actividades.length - 1 && styles.activityBorder
-                        ]}>
+                        <View
+                            key={actividad.id}
+                            style={[
+                                styles.activityItem,
+                                index !== actividades.length - 1 &&
+                                styles.activityBorder
+                            ]}
+                        >
                             <View style={styles.activityAvatar}>
                                 <Text style={styles.activityAvatarText}>
                                     {actividad.inicial}
@@ -186,6 +190,17 @@ export default function DashboardInstructor() {
                     <Text style={styles.creditsDescription}>
                         Ganancias acumuladas por tus cursos y actividades.
                     </Text>
+                </View>
+
+                <View style={styles.navigationButtons}>
+                    <Pressable
+                        style={styles.btnBack}
+                        onPress={() => navigation.navigate('Inicios')}
+                    >
+                        <Text style={styles.btnBackText}>
+                            Regresar al Menu
+                        </Text>
+                    </Pressable>
                 </View>
             </ScrollView>
         </SafeAreaView>
@@ -417,5 +432,30 @@ const styles = StyleSheet.create({
         fontSize: 11,
         marginTop: 6,
         lineHeight: 17
+    },
+    navigationButtons: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        gap: 12,
+        marginTop: 25
+    },
+    btnBack: {
+        flex: 1,
+        backgroundColor: '#334155',
+        padding: 14,
+        borderRadius: 9,
+        alignItems: 'center'
+    },
+    btnNext: {
+        flex: 1,
+        backgroundColor: '#4F46E5',
+        padding: 14,
+        borderRadius: 9,
+        alignItems: 'center'
+    },
+    btnText: {
+        color: '#FFFFFF',
+        fontSize: 13,
+        fontWeight: 'bold'
     }
 });

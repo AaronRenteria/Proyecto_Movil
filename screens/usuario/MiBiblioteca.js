@@ -36,7 +36,7 @@ const cursos = [
     }
 ];
 
-export default function MiBiblioteca() {
+export default function MiBiblioteca({ navigation }) {
     return (
         <SafeAreaView style={styles.container}>
             <ScrollView contentContainerStyle={styles.content}>
@@ -86,6 +86,18 @@ export default function MiBiblioteca() {
                         </Pressable>
                     </View>
                 ))}
+
+                <View style={styles.navigationButtons}>
+                    <Pressable
+                        style={styles.btnBack}
+                        onPress={() => navigation.navigate('Inicios')}
+                    >
+                        <Text style={styles.btnBackText}>
+                            Regresar al Menu
+                        </Text>
+                    </Pressable>
+                </View>
+
             </ScrollView>
         </SafeAreaView>
     );
@@ -209,6 +221,40 @@ const styles = StyleSheet.create({
     },
     btnText: {
         color: '#FFFFFF',
+        fontWeight: 'bold'
+    },
+    navigationButtons: {
+        flexDirection: 'row',
+        gap: 12,
+        marginTop: 10
+    },
+    back: {
+        flex: 1,
+        backgroundColor: '#334155',
+        padding: 14,
+        borderRadius: 8,
+        alignItems: 'center'
+    },
+    next: {
+        flex: 1,
+        backgroundColor: '#4F46E5',
+        padding: 14,
+        borderRadius: 8,
+        alignItems: 'center'
+    },
+    navigationText: {
+        color: '#FFFFFF',
+        fontWeight: 'bold'
+    },
+    btnBack: {
+        backgroundColor: '#334155',
+        padding: 14,
+        borderRadius: 8,
+        alignItems: 'center',
+        marginTop: 10
+    },
+    btnBackText: {
+        color: '#94A3B8',
         fontWeight: 'bold'
     }
 });

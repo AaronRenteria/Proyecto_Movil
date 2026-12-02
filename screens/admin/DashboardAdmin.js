@@ -1,29 +1,54 @@
-import React from 'react';
-import { 
-  SafeAreaView, 
-  ScrollView, 
-  View, 
-  Text, 
-  StyleSheet 
+import React, { useCallback, useState } from 'react';
+import { useRouter, useFocusEffect } from 'expo-router';
+import {
+  SafeAreaView,
+  ScrollView,
+  View,
+  Text,
+  Pressable,
+  StyleSheet
 } from 'react-native';
+import {
+  obtenerResumenAdmin,
+  obtenerSesion,
+  cerrarSesion
+} from '../../services/usuariosService';
 
-const METRICAS_MOCK = [
-  { id: '1', titulo: 'Usuarios Totales', valor: '1,240' },
-  { id: '2', titulo: 'Cursos Activos', valor: '85' },
-  { id: '3', titulo: 'Créditos Circulando', valor: '45,200' },
-  { id: '4', titulo: 'Intercambios Hoy', valor: '32' },
+const SECCIONES = [
+  { nombre: 'Gestión de Usuarios', ruta: '/GestionUsuarios' },
+  { nombre: 'Moderación de Cursos', ruta: '/ModeracionCursos' },
+  { nombre: 'Reportes del Sistema', ruta: '/Reportes' },
+  { nombre: 'Configuración de Créditos', ruta: '/ConfiguracionTokens' }
 ];
 
 export default function DashboardAdmin() {
+  const router = useRouter();
+  const [resumen, setResumen] = useState({ metricas: [], actividad: [] });
+  const [sesion, setSesion] = useState(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      obtenerResumenAdmin().then(setResumen);
+      obtenerSesion().then(setSesion);
+    }, [])
+  );
+
+  const salir = async () => {
+    await cerrarSesion();
+    router.replace('/InicioSesion');
+  };
+
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.badge}>Panel de Control</Text>
         <Text style={styles.title}>Dashboard Admin</Text>
-        <Text style={styles.sub}>Resumen global del estado de la plataforma.</Text>
+        <Text style={styles.sub}>
+          {sesion ? `Hola, ${sesion.nombre}. ` : ''}Resumen global del estado de la plataforma.
+        </Text>
 
         <View style={styles.grid}>
-          {METRICAS_MOCK.map((item) => (
+          {resumen.metricas.map((item) => (
             <View key={item.id} style={styles.metricCard}>
               <Text style={styles.metricTitle}>{item.titulo}</Text>
               <Text style={styles.metricValue}>{item.valor}</Text>
@@ -32,11 +57,33 @@ export default function DashboardAdmin() {
         </View>
 
         <Text style={styles.sectionTitle}>Actividad Reciente</Text>
+
         <View style={styles.activityBox}>
-          <Text style={styles.activityText}>• Nuevo usuario registrado: Juan Pérez</Text>
-          <Text style={styles.activityText}>• Curso enviado a revisión: React Native Avanzado</Text>
-          <Text style={styles.activityText}>• Reporte resuelto: #104</Text>
+          {resumen.actividad.map((texto, index) => (
+            <Text key={index} style={styles.activityText}>
+              • {texto}
+            </Text>
+          ))}
         </View>
+
+        <View style={styles.navMenu}>
+          {SECCIONES.map(seccion => (
+            <Pressable
+              key={seccion.ruta}
+              style={styles.navBtn}
+              onPress={() => router.push(seccion.ruta)}
+            >
+              <Text style={styles.navBtnText}>{seccion.nombre}</Text>
+            </Pressable>
+          ))}
+
+          <Pressable style={styles.btnBack} onPress={salir}>
+            <Text style={styles.btnBackText}>
+              Cerrar sesión
+            </Text>
+          </Pressable>
+        </View>
+
       </ScrollView>
     </SafeAreaView>
   );
@@ -52,7 +99,12 @@ const styles = StyleSheet.create({
   metricCard: { width: '48%', backgroundColor: '#1E293B', padding: 14, borderRadius: 8, borderColor: '#334155', borderWidth: 1 },
   metricTitle: { fontSize: 12, color: '#94A3B8', marginBottom: 6 },
   metricValue: { fontSize: 20, fontWeight: 'bold', color: '#818CF8' },
-  sectionTitle: { fontSize: 16, fontWeight: 'bold', color: '#FFF', marginBottom: 10 },
+  sectionTitle: { fontSize: 16, fontWeight: 'bold', color: '#FFF', marginBottom: 10, marginTop: 10 },
   activityBox: { backgroundColor: '#1E293B', padding: 14, borderRadius: 8, borderColor: '#334155', borderWidth: 1, gap: 8 },
   activityText: { color: '#CBD5E1', fontSize: 13 },
+  navMenu: { gap: 10, marginTop: 24 },
+  navBtn: { backgroundColor: '#4F46E5', padding: 14, borderRadius: 8, alignItems: 'center' },
+  navBtnText: { color: '#FFF', fontWeight: 'bold' },
+  btnBack: { backgroundColor: 'transparent', borderColor: '#334155', borderWidth: 1, padding: 14, borderRadius: 8, alignItems: 'center' },
+  btnBackText: { color: '#94A3B8', fontWeight: 'bold' },
 });

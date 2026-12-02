@@ -1,5 +1,5 @@
-
-import React from 'react';
+import React, { useCallback, useState } from 'react';
+import { useRouter, useFocusEffect } from 'expo-router';
 import {
     SafeAreaView,
     ScrollView,
@@ -8,8 +8,39 @@ import {
     Pressable,
     StyleSheet
 } from 'react-native';
+import {
+    CURSO_INTERCAMBIO,
+    obtenerResumenIntercambio,
+    confirmarIntercambio
+} from '../../services/usuariosService';
 
 export default function ConfirmacionIntercambio() {
+    const router = useRouter();
+    const [resumen, setResumen] = useState({
+        curso: CURSO_INTERCAMBIO,
+        saldo: 0,
+        restante: 0,
+        adquirido: false
+    });
+    const [resultado, setResultado] = useState(null);
+
+    useFocusEffect(
+        useCallback(() => {
+            obtenerResumenIntercambio().then(setResumen);
+        }, [])
+    );
+
+    const confirmar = async () => {
+        const respuesta = await confirmarIntercambio();
+        setResultado(respuesta);
+        if (respuesta.ok) setResumen(respuesta.datos);
+    };
+
+    const cancelar = () => {
+        if (router.canGoBack()) router.back();
+        else router.navigate('/');
+    };
+
     return (
         <SafeAreaView style={styles.container}>
             <ScrollView contentContainerStyle={styles.content}>
@@ -24,9 +55,9 @@ export default function ConfirmacionIntercambio() {
 
                 <View style={styles.courseCard}>
                     <Text style={styles.label}>CURSO SELECCIONADO</Text>
-                    <Text style={styles.courseTitle}>React desde cero</Text>
-                    <Text style={styles.instructor}>Instructor: Carlos Méndez</Text>
-                    <Text style={styles.category}>Programación</Text>
+                    <Text style={styles.courseTitle}>{resumen.curso.titulo}</Text>
+                    <Text style={styles.instructor}>Instructor: {resumen.curso.instructor}</Text>
+                    <Text style={styles.category}>{resumen.curso.categoria}</Text>
                 </View>
 
                 <Text style={styles.section}>Resumen de créditos</Text>
@@ -34,36 +65,52 @@ export default function ConfirmacionIntercambio() {
                 <View style={styles.summaryCard}>
                     <View style={styles.row}>
                         <Text style={styles.rowLabel}>Saldo actual</Text>
-                        <Text style={styles.rowValue}>120 créditos</Text>
+                        <Text style={styles.rowValue}>{resumen.saldo} créditos</Text>
                     </View>
 
                     <View style={styles.row}>
                         <Text style={styles.rowLabel}>Costo del curso</Text>
-                        <Text style={styles.expense}>-50 créditos</Text>
+                        <Text style={styles.expense}>-{resumen.curso.costo} créditos</Text>
                     </View>
 
                     <View style={styles.divider} />
 
                     <View style={styles.row}>
                         <Text style={styles.totalLabel}>Saldo restante</Text>
-                        <Text style={styles.totalValue}>70 créditos</Text>
+                        <Text style={styles.totalValue}>{resumen.restante} créditos</Text>
                     </View>
                 </View>
 
                 <View style={styles.notice}>
                     <Text style={styles.noticeTitle}>Información importante</Text>
                     <Text style={styles.noticeText}>
-                        Al realizar este intercambio, el curso se agregará
-                        a tu biblioteca y podrás consultar su contenido.
+                        {resumen.adquirido
+                            ? 'Este curso ya forma parte de tu biblioteca.'
+                            : 'Al realizar este intercambio, el curso se agregará a tu biblioteca y podrás consultar su contenido.'}
                     </Text>
                 </View>
 
-                <Pressable style={styles.btn}>
+                <Pressable style={styles.btn} onPress={confirmar}>
                     <Text style={styles.btnText}>Confirmar intercambio</Text>
                 </Pressable>
 
-                <Pressable style={styles.cancelBtn}>
+                {resultado && (
+                    <Text style={resultado.ok ? styles.mensajeOk : styles.mensajeError}>
+                        {resultado.mensaje}
+                    </Text>
+                )}
+
+                <Pressable style={styles.cancelBtn} onPress={cancelar}>
                     <Text style={styles.cancelText}>Cancelar</Text>
+                </Pressable>
+
+                <Pressable
+                    style={styles.btnBack}
+                    onPress={() => router.navigate('/')}
+                >
+                    <Text style={styles.btnBackText}>
+                        Regresar al Menu
+                    </Text>
                 </Pressable>
             </ScrollView>
         </SafeAreaView>
@@ -230,5 +277,25 @@ const styles = StyleSheet.create({
     cancelText: {
         color: '#F87171',
         fontWeight: 'bold'
-    }
+    },
+    btnNext: {
+        backgroundColor: '#4F46E5',
+        padding: 14,
+        borderRadius: 8,
+        alignItems: 'center',
+        marginTop: 20
+    },
+    btnBack: {
+        backgroundColor: '#334155',
+        padding: 14,
+        borderRadius: 8,
+        alignItems: 'center',
+        marginTop: 10
+    },
+    btnBackText: {
+        color: '#94A3B8',
+        fontWeight: 'bold'
+    },
+    mensajeOk: { color: '#4ADE80', fontSize: 13, fontWeight: '600', textAlign: 'center', marginTop: 10 },
+    mensajeError: { color: '#F87171', fontSize: 13, fontWeight: '600', textAlign: 'center', marginTop: 10 },
 });

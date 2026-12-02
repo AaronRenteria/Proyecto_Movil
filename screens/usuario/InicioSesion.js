@@ -1,5 +1,5 @@
-
 import React, { useState } from 'react';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import {
     SafeAreaView,
     ScrollView,
@@ -7,22 +7,23 @@ import {
     Text,
     TextInput,
     Pressable,
-    StyleSheet,
-    Alert
+    StyleSheet
 } from 'react-native';
+import { iniciarSesion } from '../../services/usuariosService';
 
-export default function InicioSesion({ irRegistro }) {
+export default function InicioSesion() {
+    const router = useRouter();
+    const { correo: correoRegistrado } = useLocalSearchParams();
+    const [correo, setCorreo] = useState(correoRegistrado ?? '');
+    const [contrasena, setContrasena] = useState('');
+    const [resultado, setResultado] = useState(
+        correoRegistrado ? { ok: true, mensaje: 'Cuenta creada. Ya puedes iniciar sesión.' } : null
+    );
 
-    const [correo, setCorreo] = useState('');
-    const [password, setPassword] = useState('');
-
-    const iniciarSesion = () => {
-        if (!correo || !password) {
-            Alert.alert('Error', 'Completa todos los campos');
-            return;
-        }
-
-        Alert.alert('Inicio de sesión completado');
+    const entrar = async () => {
+        const respuesta = await iniciarSesion(correo, contrasena);
+        setResultado(respuesta);
+        if (respuesta.ok) router.replace('/DashboardAdmin');
     };
 
     return (
@@ -52,10 +53,13 @@ export default function InicioSesion({ irRegistro }) {
                         style={styles.input}
                         placeholder="lucia.torres@email.com"
                         placeholderTextColor="#94A3B8"
-                        value={correo}
-                        onChangeText={setCorreo}
                         keyboardType="email-address"
                         autoCapitalize="none"
+                        value={correo}
+                        onChangeText={valor => {
+                            setCorreo(valor);
+                            setResultado(null);
+                        }}
                     />
 
                     <Text style={styles.label}>Contraseña</Text>
@@ -64,12 +68,22 @@ export default function InicioSesion({ irRegistro }) {
                         style={styles.input}
                         placeholder="********"
                         placeholderTextColor="#94A3B8"
-                        value={password}
-                        onChangeText={setPassword}
                         secureTextEntry
+                        value={contrasena}
+                        onChangeText={valor => {
+                            setContrasena(valor);
+                            setResultado(null);
+                        }}
+                        onSubmitEditing={entrar}
                     />
 
-                    <Pressable style={styles.button} onPress={iniciarSesion}>
+                    {resultado && (
+                        <Text style={resultado.ok ? styles.mensajeOk : styles.mensajeError}>
+                            {resultado.mensaje}
+                        </Text>
+                    )}
+
+                    <Pressable style={styles.button} onPress={entrar}>
                         <Text style={styles.buttonText}>Iniciar sesión</Text>
                     </Pressable>
 
@@ -78,7 +92,7 @@ export default function InicioSesion({ irRegistro }) {
                             ¿No tienes cuenta?
                         </Text>
 
-                        <Pressable onPress={irRegistro}>
+                        <Pressable onPress={() => router.push('/Registro')}>
                             <Text style={styles.loginText}>
                                 Crear una cuenta
                             </Text>
@@ -86,6 +100,7 @@ export default function InicioSesion({ irRegistro }) {
                     </View>
 
                 </View>
+
             </ScrollView>
         </SafeAreaView>
     );
@@ -203,6 +218,36 @@ const styles = StyleSheet.create({
         color: '#818CF8',
         fontWeight: 'bold',
         marginTop: 5
-    }
+    },
 
+    navigationButtons: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        gap: 12,
+        marginTop: 25
+    },
+
+    btnBack: {
+        flex: 1,
+        backgroundColor: '#334155',
+        padding: 14,
+        borderRadius: 9,
+        alignItems: 'center'
+    },
+
+    btnNext: {
+        flex: 1,
+        backgroundColor: '#4F46E5',
+        padding: 14,
+        borderRadius: 9,
+        alignItems: 'center'
+    },
+
+    navigationText: {
+        color: '#FFFFFF',
+        fontSize: 13,
+        fontWeight: 'bold'
+    },
+    mensajeOk: { color: '#4ADE80', fontSize: 13, fontWeight: '600', textAlign: 'center', marginTop: 10 },
+    mensajeError: { color: '#F87171', fontSize: 13, fontWeight: '600', textAlign: 'center', marginTop: 10 },
 });

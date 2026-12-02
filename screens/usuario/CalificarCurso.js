@@ -1,5 +1,5 @@
-
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { useRouter } from 'expo-router';
 import {
     SafeAreaView,
     ScrollView,
@@ -9,8 +9,29 @@ import {
     Pressable,
     StyleSheet
 } from 'react-native';
+import {
+    obtenerCalificacion,
+    guardarCalificacion,
+    textoCalificacion
+} from '../../services/usuariosService';
 
 export default function CalificarCurso() {
+    const router = useRouter();
+    const [estrellas, setEstrellas] = useState(0);
+    const [comentario, setComentario] = useState('');
+    const [resultado, setResultado] = useState(null);
+
+    useEffect(() => {
+        obtenerCalificacion().then(guardada => {
+            setEstrellas(guardada.estrellas);
+            setComentario(guardada.comentario);
+        });
+    }, []);
+
+    const enviar = async () => {
+        setResultado(await guardarCalificacion(estrellas, comentario));
+    };
+
     return (
         <SafeAreaView style={styles.container}>
             <ScrollView contentContainerStyle={styles.content}>
@@ -37,16 +58,22 @@ export default function CalificarCurso() {
                     </Text>
 
                     <View style={styles.stars}>
-                        <Text style={styles.star}>★</Text>
-                        <Text style={styles.star}>★</Text>
-                        <Text style={styles.star}>★</Text>
-                        <Text style={styles.star}>★</Text>
-                        <Text style={styles.emptyStar}>★</Text>
+                        {[1, 2, 3, 4, 5].map(valor => (
+                            <Pressable
+                                key={valor}
+                                onPress={() => {
+                                    setEstrellas(valor);
+                                    setResultado(null);
+                                }}
+                            >
+                                <Text style={valor <= estrellas ? styles.star : styles.emptyStar}>★</Text>
+                            </Pressable>
+                        ))}
                     </View>
 
-                    <Text style={styles.ratingText}>4 de 5 estrellas</Text>
+                    <Text style={styles.ratingText}>{estrellas} de 5 estrellas</Text>
                     <Text style={styles.ratingDescription}>
-                        Muy bueno
+                        {textoCalificacion(estrellas)}
                     </Text>
                 </View>
 
@@ -61,7 +88,11 @@ export default function CalificarCurso() {
                         placeholder="Cuéntanos qué aprendiste y qué te pareció..."
                         placeholderTextColor="#94A3B8"
                         multiline
-                        editable={false}
+                        value={comentario}
+                        onChangeText={valor => {
+                            setComentario(valor);
+                            setResultado(null);
+                        }}
                     />
 
                     <Text style={styles.helper}>
@@ -70,11 +101,13 @@ export default function CalificarCurso() {
                 </View>
 
                 <View style={styles.summaryCard}>
-                    <Text style={styles.summaryTitle}>Resumen de tu calificación</Text>
+                    <Text style={styles.summaryTitle}>
+                        Resumen de tu calificación
+                    </Text>
 
                     <View style={styles.summaryRow}>
                         <Text style={styles.summaryLabel}>Calificación</Text>
-                        <Text style={styles.summaryValue}>4 / 5</Text>
+                        <Text style={styles.summaryValue}>{estrellas} / 5</Text>
                     </View>
 
                     <View style={styles.summaryRow}>
@@ -83,13 +116,24 @@ export default function CalificarCurso() {
                     </View>
                 </View>
 
-                <Pressable style={styles.button}>
+                <Pressable style={styles.button} onPress={enviar}>
                     <Text style={styles.buttonText}>Enviar calificación</Text>
                 </Pressable>
 
-                <Text style={styles.footer}>
-                    Gracias por compartir tu experiencia.
-                </Text>
+                {resultado && (
+                    <Text style={resultado.ok ? styles.mensajeOk : styles.mensajeError}>
+                        {resultado.mensaje}
+                    </Text>
+                )}
+
+                <Pressable
+                    style={styles.btnBack}
+                    onPress={() => router.navigate('/')}
+                >
+                    <Text style={styles.btnBackText}>
+                        Regresar al Menu
+                    </Text>
+                </Pressable>
             </ScrollView>
         </SafeAreaView>
     );
@@ -271,5 +315,31 @@ const styles = StyleSheet.create({
         fontSize: 11,
         textAlign: 'center',
         marginTop: 15
-    }
+    },
+    btnNext: {
+        backgroundColor: '#4F46E5',
+        padding: 14,
+        borderRadius: 8,
+        alignItems: 'center',
+        marginTop: 24
+    },
+    btnNextText: {
+        color: '#FFFFFF',
+        fontWeight: 'bold',
+        fontSize: 14
+    },
+    btnBack: {
+        backgroundColor: '#334155',
+        padding: 14,
+        borderRadius: 8,
+        alignItems: 'center',
+        marginTop: 10
+    },
+    btnBackText: {
+        color: '#CBD5E1',
+        fontWeight: 'bold',
+        fontSize: 14
+    },
+    mensajeOk: { color: '#4ADE80', fontSize: 13, fontWeight: '600', textAlign: 'center', marginTop: 10 },
+    mensajeError: { color: '#F87171', fontSize: 13, fontWeight: '600', textAlign: 'center', marginTop: 10 },
 });

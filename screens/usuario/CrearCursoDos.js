@@ -1,4 +1,3 @@
-
 import React from 'react';
 import {
     SafeAreaView,
@@ -10,7 +9,7 @@ import {
     StyleSheet
 } from 'react-native';
 
-export default function CrearCursoDos() {
+export default function CrearCursoDos({ navigation }) {
     return (
         <SafeAreaView style={styles.container}>
             <ScrollView contentContainerStyle={styles.content}>
@@ -68,6 +67,15 @@ export default function CrearCursoDos() {
                     <Text style={styles.backText}>Regresar al paso 1</Text>
                 </Pressable>
 
+                <Pressable
+                    style={styles.btnBack}
+                    onPress={() => navigation.navigate('Inicios')}
+                >
+                    <Text style={styles.btnBackText}>
+                        Regresar al Menu
+                    </Text>
+                </Pressable>
+
             </ScrollView>
         </SafeAreaView>
     );
@@ -80,7 +88,8 @@ const styles = StyleSheet.create({
     },
     content: {
         padding: 20,
-        paddingTop: 40
+        paddingTop: 40,
+        paddingBottom: 30
     },
     step: {
         fontSize: 12,
@@ -184,6 +193,24 @@ const styles = StyleSheet.create({
     },
     backText: {
         color: '#818CF8',
+        fontWeight: 'bold'
+    },
+    btnNext: {
+        backgroundColor: '#4F46E5',
+        padding: 14,
+        borderRadius: 8,
+        alignItems: 'center',
+        marginTop: 10
+    },
+    btnBack: {
+        backgroundColor: '#334155',
+        padding: 14,
+        borderRadius: 8,
+        alignItems: 'center',
+        marginTop: 10
+    },
+    btnBackText: {
+        color: '#94A3B8',
         fontWeight: 'bold'
     }
 });
