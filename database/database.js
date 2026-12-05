@@ -1,7 +1,7 @@
 import * as SQLite from 'expo-sqlite';
-
 const NOMBRE_BASE = 'nexo.db';
-
+let conexion = null;
+// CREACION DE LAS TABLAS
 const ESQUEMA = `
 PRAGMA foreign_keys = ON;
 
@@ -107,125 +107,137 @@ CREATE TABLE IF NOT EXISTS ajustes (
 );
 `;
 
-const LECCIONES = [
-    [1, 'Introducción a React', '10 min', 'Completada', 'Descubre qué es React y por qué se usa para crear interfaces.'],
-    [2, 'Fundamentos de React', '20 min', 'En curso', 'Conoce los conceptos básicos de React y aprende cómo funcionan sus componentes.'],
-    [3, 'Componentes y propiedades', '25 min', 'Pendiente', 'Aprende a dividir tu interfaz en componentes reutilizables.'],
-    [4, 'Estados y eventos', '30 min', 'Pendiente', 'Maneja el estado y responde a las acciones del usuario.'],
-    [5, 'Proyecto final', '35 min', 'Pendiente', 'Aplica todo lo aprendido en un proyecto completo.']
-];
-
-const FAVORITOS = [
-    [1, 'Desarrollo Web con React', 'Programación', 'Carlos Mendoza', '8 semanas', 'Intermedio'],
-    [2, 'Diseño UI/UX', 'Diseño', 'Mariana Torres', '6 semanas', 'Principiante'],
-    [3, 'Python desde Cero', 'Programación', 'Luis Hernández', '10 semanas', 'Principiante']
-];
+// INSERTAR LECCIONES
 
 export async function insertarLecciones(db) {
-    for (const leccion of LECCIONES) {
-        await db.runAsync(
-            'INSERT OR REPLACE INTO lecciones (id, titulo, duracion, estado, descripcion) VALUES (?, ?, ?, ?, ?)',
-            leccion
-        );
-    }
+
+    await db.execAsync(`
+        INSERT OR REPLACE INTO lecciones
+        (id, titulo, duracion, estado, descripcion)
+        VALUES
+        (1, 'Introducción a React', '10 min', 'Completada',
+        'Descubre qué es React y por qué se usa para crear interfaces.'),
+
+        (2, 'Fundamentos de React', '20 min', 'En curso',
+        'Conoce los conceptos básicos de React y aprende cómo funcionan sus componentes.'),
+
+        (3, 'Componentes y propiedades', '25 min', 'Pendiente',
+        'Aprende a dividir tu interfaz en componentes reutilizables.'),
+
+        (4, 'Estados y eventos', '30 min', 'Pendiente',
+        'Maneja el estado y responde a las acciones del usuario.'),
+
+        (5, 'Proyecto final', '35 min', 'Pendiente',
+        'Aplica todo lo aprendido en un proyecto completo.');
+    `);
 }
+
+// INSERTAR FAVORITOS
 
 export async function insertarFavoritos(db) {
-    for (const favorito of FAVORITOS) {
-        await db.runAsync(
-            'INSERT OR REPLACE INTO favoritos (id, nombre, categoria, instructor, duracion, nivel, activo) VALUES (?, ?, ?, ?, ?, ?, 1)',
-            favorito
-        );
-    }
+
+    await db.execAsync(`
+        INSERT OR REPLACE INTO favoritos
+        (id, nombre, categoria, instructor, duracion, nivel, activo)
+        VALUES
+        (1, 'Desarrollo Web con React', 'Programación',
+        'Carlos Mendoza', '8 semanas', 'Intermedio', 1),
+
+        (2, 'Diseño UI/UX', 'Diseño',
+        'Mariana Torres', '6 semanas', 'Principiante', 1),
+
+        (3, 'Python desde Cero', 'Programación',
+        'Luis Hernández', '10 semanas', 'Principiante', 1);
+    `);
 }
+
+// INSERTAR DATOS INICIALES
 
 async function insertarDatosIniciales(db) {
-    const existente = await db.getFirstAsync('SELECT COUNT(*) AS total FROM reglas');
-    if (existente.total > 0) return;
 
-    await db.withTransactionAsync(async () => {
-        await db.runAsync('INSERT INTO reglas (id, bono, recompensa) VALUES (1, ?, ?)', [100, 50]);
+    const resultado = await db.getFirstAsync(
+        'SELECT COUNT(*) AS total FROM reglas'
+    );
 
-        const usuarios = [
-            ['Aarón Renteria', 'aaron@correo.com', 'Activo'],
-            ['Omar Perez', 'omar@correo.com', 'Activo'],
-            ['Jesus Gómez', 'jesus@correo.com', 'Suspendido']
-        ];
-        for (const usuario of usuarios) {
-            await db.runAsync('INSERT INTO usuarios (nombre, correo, estado) VALUES (?, ?, ?)', usuario);
-        }
+    if (resultado.total > 0) {
+        return;
+    }
 
-        const cursos = [
-            ['Curso de React Native Avanzado', 'Carlos Gómez', 'Móvil'],
-            ['Introducción a Docker y Containers', 'Sofía Castro', 'DevOps'],
-            ['Diseño de Interfaces en Figma', 'Diego Ruiz', 'Diseño']
-        ];
-        for (const curso of cursos) {
-            await db.runAsync('INSERT INTO cursos (titulo, autor, categoria) VALUES (?, ?, ?)', curso);
-        }
+    await db.execAsync(`
+        INSERT INTO usuarios (nombre, correo, estado)
+        VALUES
+        ('Aarón Renteria', 'aaron@correo.com', 'Activo'),
+        ('Omar Perez', 'omar@correo.com', 'Activo'),
+        ('Jesus Gómez', 'jesus@correo.com', 'Suspendido');
 
-        const reportes = [
-            ['Juan Pérez', 'El video de la lección 3 no carga', 'React Native Básicos'],
-            ['María López', 'Contenido desactualizado', 'JS ES6'],
-            ['Pedro Gómez', 'No se me abonaron los créditos', 'Soporte General']
-        ];
-        for (const reporte of reportes) {
-            await db.runAsync('INSERT INTO reportes (usuario, motivo, curso) VALUES (?, ?, ?)', reporte);
-        }
+        INSERT INTO cursos (titulo, autor, categoria)
+        VALUES
+        ('Curso de React Native Avanzado', 'Carlos Gómez', 'Móvil'),
+        ('Introducción a Docker y Containers', 'Sofía Castro', 'DevOps'),
+        ('Diseño de Interfaces en Figma', 'Diego Ruiz', 'Diseño');
 
-        const actividad = [
-            'Reporte resuelto: #104',
-            'Curso enviado a revisión: React Native Avanzado',
-            'Nuevo usuario registrado: Juan Pérez'
-        ];
-        for (const texto of actividad) {
-            await db.runAsync('INSERT INTO actividad (texto) VALUES (?)', [texto]);
-        }
+        INSERT INTO reportes (usuario, motivo, curso)
+        VALUES
+        ('Juan Pérez', 'El video de la lección 3 no carga', 'React Native Básicos'),
+        ('María López', 'Contenido desactualizado', 'JS ES6'),
+        ('Pedro Gómez', 'No se me abonaron los créditos', 'Soporte General');
 
-        const movimientos = [
-            ['Bono de bienvenida', '1 sep 2026', 50, 'ganado'],
-            ['Mentoría de JavaScript', '6 oct 2026', 25, 'ganado'],
-            ['Revisión de JavaScript', '29 sep 2026', 40, 'ganado'],
-            ['Configura tu entorno XAMPP', '2 oct 2026', 35, 'ganado'],
-            ['Python: resuelve tus dudas', '7 oct 2026', 30, 'gastado']
-        ];
-        for (const movimiento of movimientos) {
-            await db.runAsync('INSERT INTO movimientos (titulo, fecha, cantidad, tipo) VALUES (?, ?, ?, ?)', movimiento);
-        }
+        INSERT INTO actividad (texto)
+        VALUES
+        ('Reporte resuelto: #104'),
+        ('Curso enviado a revisión: React Native Avanzado'),
+        ('Nuevo usuario registrado: Juan Pérez');
 
-        const catalogo = [
-            [1, 'React desde cero', 'María González', 'Programación', 50, 'Principiante', '4.8', 'R'],
-            [2, 'Diseño con Figma', 'Carlos Méndez', 'Diseño', 40, 'Intermedio', '4.9', 'F'],
-            [3, 'JavaScript básico', 'Andrea López', 'Programación', 60, 'Principiante', '4.7', 'J'],
-            [4, 'Marketing digital', 'Luis Ramírez', 'Marketing', 35, 'Principiante', '4.6', 'M']
-        ];
-        for (const curso of catalogo) {
-            await db.runAsync(
-                'INSERT INTO catalogo (id, titulo, instructor, categoria, creditos, nivel, calificacion, inicial) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-                curso
-            );
-        }
+        INSERT INTO movimientos (titulo, fecha, cantidad, tipo)
+        VALUES
+        ('Bono de bienvenida', '1 sep 2026', 50, 'ganado'),
+        ('Mentoría de JavaScript', '6 oct 2026', 25, 'ganado'),
+        ('Revisión de JavaScript', '29 sep 2026', 40, 'ganado'),
+        ('Configura tu entorno XAMPP', '2 oct 2026', 35, 'ganado'),
+        ('Python: resuelve tus dudas', '7 oct 2026', 30, 'gastado');
 
-        await insertarLecciones(db);
-        await insertarFavoritos(db);
-    });
+        INSERT INTO catalogo
+        (id, titulo, instructor, categoria, creditos, nivel, calificacion, inicial)
+        VALUES
+        (1, 'React desde cero', 'María González', 'Programación', 50, 'Principiante', '4.8', 'R'),
+        (2, 'Diseño con Figma', 'Carlos Méndez', 'Diseño', 40, 'Intermedio', '4.9', 'F'),
+        (3, 'JavaScript básico', 'Andrea López', 'Programación', 60, 'Principiante', '4.7', 'J'),
+        (4, 'Marketing digital', 'Luis Ramírez', 'Marketing', 35, 'Principiante', '4.6', 'M');
+    `);
+
+    await insertarLecciones(db);
+    await insertarFavoritos(db);
+
+    await db.runAsync(
+        'INSERT INTO reglas (id, bono, recompensa) VALUES (1, 100, 50)'
+    );
 }
 
+// ABRIR BASE DE DATOS
+
 async function abrirBaseDatos() {
+
     const db = await SQLite.openDatabaseAsync(NOMBRE_BASE);
+
     await db.execAsync(ESQUEMA);
+
     await insertarDatosIniciales(db);
+
     return db;
 }
 
-let conexion = null;
+// OBTENER CONEXION
 
-export function obtenerBaseDatos() {
-    if (!conexion) {
-        conexion = abrirBaseDatos().catch(error => {
-            conexion = null;
-            throw error;
-        });
+export async function obtenerBaseDatos() {
+
+    if (conexion === null) {
+        conexion = abrirBaseDatos();
     }
-    return conexion;
+
+    try {
+        return await conexion;
+    } catch (error) {
+        conexion = null;
+        throw error;
+    }
 }
