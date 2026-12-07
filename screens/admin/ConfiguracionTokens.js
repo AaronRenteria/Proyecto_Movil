@@ -1,108 +1,84 @@
-import React, { useEffect, useState } from 'react';
-import { useRouter } from 'expo-router';
-import {
-    SafeAreaView,
-    KeyboardAvoidingView,
-    ScrollView,
-    View,
-    Text,
-    TextInput,
-    Pressable,
-    StyleSheet,
-    Platform
-} from 'react-native';
-import { obtenerReglasTokens, guardarReglasTokens } from '../../services/usuariosService';
+import React, { useState, useCallback } from 'react';
+import { Text, TextInput, ScrollView, Alert } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter, useFocusEffect } from 'expo-router';
+import * as repositorio from '../../repositories/usuariosRepository';
+import * as servicio from '../../services/usuariosService';
 
+import estilos from '../estilos';
+import { boton, texto } from '../elementos';
 export default function ConfiguracionTokens() {
     const router = useRouter();
-    const [reglas, setReglas] = useState({ bono: '', recompensa: '' });
-    const [resultado, setResultado] = useState(null);
 
-    useEffect(() => {
-        obtenerReglasTokens().then(setReglas);
-    }, []);
+    const [usuario, setUsuario] = useState(null);
+    const [mensaje, setMensaje] = useState('');
+    const [filas, setFilas] = useState([]);
+    const [formulario, setFormulario] = useState({});
+    function valorCampo(clave) {
+        return formulario[clave] || '';
+    }
+    function cambiarCampo(clave, nuevoValor) {
+        setFormulario(function (anteriores) {
+            return { ...anteriores, [clave]: nuevoValor };
+        });
+    }
+    function entrada(clave, titulo, ocultar = false) {
+        return <TextInput key={clave} style={estilos.input} placeholder={titulo} placeholderTextColor="#94a3b8" value={valorCampo(clave)} onChangeText={texto => cambiarCampo(clave, texto)} secureTextEntry={ocultar}/>;
+    }
+    async function cargar() {
+        try {
+            const usuarioSesion = await servicio.usuario();
 
-    const actualizar = (campo, valor) => {
-        setReglas(prev => ({ ...prev, [campo]: valor }));
-        setResultado(null);
-    };
+            await servicio.admin();
 
-    const guardar = async () => {
-        setResultado(await guardarReglasTokens(reglas));
-    };
+            const registros = await repositorio.consultar('SELECT * FROM reglas');
+            setFilas(registros);
+            setUsuario(usuarioSesion);
+            setMensaje('');
+        }
+        catch (e) {
+            setUsuario(null);
+            setFilas([]);
+            setMensaje(e.message);
+        }
+    }
+    useFocusEffect(useCallback(() => { cargar(); }, []));
+    async function realizar(fn) {
+        try {
+            await fn();
+            await cargar();
+            setMensaje('Operación realizada');
+        }
+        catch (e) {
+            setMensaje(e.message);
+            Alert.alert('Nexo', e.message);
+        }
+    }
+    if (!usuario)
+        return <SafeAreaView style={estilos.root}>
+            {texto(mensaje || 'Cargando…')}
+            {boton('Inicio de sesión', () => router.replace('/InicioSesion'))}
+        </SafeAreaView>;
+    const contenido = <>
+        {texto('1 hora = 1 crédito. Bono actual: ' + (filas[0]?.bono || 0) + ' minutos')}
+        {entrada('bono', 'Bono inicial en minutos')}
+        {texto('Recompensa actual: ' + (filas[0]?.recompensa || 0) + ' minutos')}
+        {entrada('recompensa', 'Recompensa al aprobar un curso (minutos)')}
+        {boton('Guardar', () => realizar(async () => {
+            const n = Number(valorCampo('bono') || filas[0].bono), recompensa = Number(valorCampo('recompensa') || filas[0].recompensa);
+            if (!Number.isInteger(n) || n < 0 || !Number.isInteger(recompensa) || recompensa < 0)
+                throw Error('Valor inválido');
+            await repositorio.ejecutar('UPDATE reglas SET bono=?,recompensa=? WHERE id=1', [n, recompensa]);
+        }))}
+    </>;
+    return (<SafeAreaView style={estilos.root}>
+      <ScrollView contentContainerStyle={{ padding: 18, gap: 12 }}>
+        <Text style={estilos.text}>nexo</Text>
+        {boton('← Regresar', () => router.canGoBack() ? router.back() : router.replace('/'))}
+        <Text style={estilos.title}>Configuracion Tokens</Text>
+        {mensaje ? texto(mensaje) : null}
+        {contenido}
 
-    return (
-        <SafeAreaView style={styles.container}>
-            <KeyboardAvoidingView
-                behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-                style={{ flex: 1 }}
-            >
-                <ScrollView contentContainerStyle={styles.content}>
-                    <Text style={styles.badge}>Módulo Admin</Text>
-                    <Text style={styles.title}>Configuración de Créditos</Text>
-                    <Text style={styles.sub}>
-                        Ajusta los parámetros del sistema de economía P2P.
-                    </Text>
-
-                    <View style={styles.form}>
-                        <Text style={styles.label}>Bono por registro (Créditos)</Text>
-                        <TextInput
-                            style={styles.input}
-                            placeholder="100"
-                            placeholderTextColor="#64748B"
-                            keyboardType="numeric"
-                            value={reglas.bono}
-                            onChangeText={valor => actualizar('bono', valor)}
-                        />
-
-                        <Text style={styles.label}>Recompensa por subir curso</Text>
-                        <TextInput
-                            style={styles.input}
-                            placeholder="50"
-                            placeholderTextColor="#64748B"
-                            keyboardType="numeric"
-                            value={reglas.recompensa}
-                            onChangeText={valor => actualizar('recompensa', valor)}
-                        />
-
-                        <Pressable style={styles.btn} onPress={guardar}>
-                            <Text style={styles.btnText}>Guardar Reglas</Text>
-                        </Pressable>
-
-                        {resultado && (
-                            <Text style={resultado.ok ? styles.mensajeOk : styles.mensajeError}>
-                                {resultado.mensaje}
-                            </Text>
-                        )}
-
-                        <Pressable
-                            style={styles.btnBack}
-                            onPress={() => router.navigate('/DashboardAdmin')}
-                        >
-                            <Text style={styles.btnBackText}>
-                                Regresar al Panel
-                            </Text>
-                        </Pressable>
-                    </View>
-                </ScrollView>
-            </KeyboardAvoidingView>
-        </SafeAreaView>
-    );
+      </ScrollView>
+    </SafeAreaView>);
 }
-
-const styles = StyleSheet.create({
-    container: { flex: 1, backgroundColor: '#0F172A' },
-    content: { padding: 20, paddingTop: 40 },
-    badge: { color: '#818CF8', fontSize: 12, fontWeight: 'bold', marginBottom: 4 },
-    title: { fontSize: 24, fontWeight: 'bold', color: '#FFF', marginBottom: 4 },
-    sub: { fontSize: 14, color: '#94A3B8', marginBottom: 20 },
-    form: { gap: 12 },
-    label: { color: '#E2E8F0', fontSize: 14, fontWeight: '600' },
-    input: { backgroundColor: '#1E293B', borderColor: '#334155', borderWidth: 1, borderRadius: 8, padding: 12, color: '#FFF' },
-    btn: { backgroundColor: '#4F46E5', padding: 14, borderRadius: 8, alignItems: 'center', marginTop: 10 },
-    btnText: { color: '#FFF', fontWeight: 'bold' },
-    btnBack: { backgroundColor: 'transparent', borderColor: '#334155', borderWidth: 1, padding: 14, borderRadius: 8, alignItems: 'center', marginTop: 4 },
-    btnBackText: { color: '#94A3B8', fontWeight: 'bold' },
-    mensajeOk: { color: '#4ADE80', fontSize: 13, fontWeight: '600', textAlign: 'center', marginTop: 10 },
-    mensajeError: { color: '#F87171', fontSize: 13, fontWeight: '600', textAlign: 'center', marginTop: 10 },
-});

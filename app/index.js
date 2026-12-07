@@ -7,7 +7,7 @@ export default function Index() {
     const [sesion, setSesion] = useState(undefined);
 
     useEffect(() => {
-        obtenerSesion().then(setSesion);
+        obtenerSesion().then(setSesion).catch(() => setSesion(null));
     }, []);
 
     if (sesion === undefined) {
@@ -18,5 +18,5 @@ export default function Index() {
         );
     }
 
-    return <Redirect href={sesion?.rol === 'Administrador' ? '/DashboardAdmin' : '/InicioSesion'} />;
+    return <Redirect href={sesion?.rol === 'Administrador' ? '/(admin)/DashboardAdmin' : sesion ? '/(usuario)/(tabs)/HomeCatalogo' : '/InicioSesion'} />;
 }

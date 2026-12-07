@@ -1,202 +1,67 @@
+import React, { useState, useCallback } from 'react';
+import { Text, ScrollView, Alert } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter, useFocusEffect } from 'expo-router';
+import * as repositorio from '../../repositories/usuariosRepository';
+import * as servicio from '../../services/usuariosService';
 
-import React from 'react';
-import {
-    SafeAreaView,
-    FlatList,
-    View,
-    Text,
-    Pressable,
-    StyleSheet
-} from 'react-native';
-
-const intercambios = [
-    { id: '1', usuario: 'Mateo Ruiz', miCurso: 'Mentoría de JavaScript', suCurso: 'Python: resuelve tus dudas', estado: 'En curso' },
-    { id: '2', usuario: 'Diego Martín', miCurso: 'Configura tu entorno XAMPP', suCurso: 'Primeros pasos con C#', estado: 'Pendiente' },
-    { id: '3', usuario: 'Ana López', miCurso: 'Revisión de SQL', suCurso: 'Fundamentos de C++', estado: 'En curso' },
-];
-
-export default function MatrizIntercambios({ navigation }) {
-    return (
-        <SafeAreaView style={styles.container}>
-            <FlatList
-                data={intercambios}
-                keyExtractor={item => item.id}
-                contentContainerStyle={styles.content}
-                ListHeaderComponent={
-                    <View>
-                        <Text style={styles.title}>Intercambios activos</Text>
-                        <Text style={styles.sub}>Tus trueques de cursos con otros usuarios.</Text>
-                    </View>
-                }
-                renderItem={({ item }) => (
-                    <View style={styles.card}>
-
-                        <View style={styles.cardTop}>
-                            <Text style={styles.user}>{item.usuario}</Text>
-                            <Text style={item.estado === 'En curso' ? styles.badgeOk : styles.badgeWait}>
-                                {item.estado}
-                            </Text>
-                        </View>
-
-                        <Text style={styles.label}>Tú ofreces</Text>
-                        <Text style={styles.course}>{item.miCurso}</Text>
-
-                        <Text style={styles.label}>A cambio recibes</Text>
-                        <Text style={styles.course}>{item.suCurso}</Text>
-
-                        <Pressable style={styles.btn}>
-                            <Text style={styles.btnText}>Ver seguimiento</Text>
-                        </Pressable>
-
-                    </View>
-                )}
-                ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
-                ListEmptyComponent={
-                    <Text style={styles.empty}>Aún no tienes intercambios activos.</Text>
-                }
-                ListFooterComponent={
-                    <View style={styles.navigationButtons}>
-                        <Pressable
-                            style={styles.btnBack}
-                            onPress={() => navigation.navigate('Inicios')}
-                        >
-                            <Text style={styles.btnBackText}>
-                                Regresar al Menu
-                            </Text>
-                        </Pressable>
-                    </View>
-                }
-            />
-        </SafeAreaView>
-    );
-}
-
-const styles = StyleSheet.create({
-
-    container: {
-        flex: 1,
-        backgroundColor: '#0F172A'
-    },
+import estilos from '../estilos';
+import { boton, tarjeta, texto, creditos } from '../elementos';
+export default function MatrizIntercambios() {
+    const router = useRouter();
+    const [usuario, setUsuario] = useState(null);
+    const [mensaje, setMensaje] = useState('');
+    const [filas, setFilas] = useState([]);
     
-    content: {
-        padding: 20,
-        paddingTop: 40
-    },
+    async function cargar() {
+        try {
+            const usuarioSesion = await servicio.usuario();
+            const usuarioId = usuarioSesion.id;
 
-    title: {
-        fontSize: 24,
-        fontWeight: 'bold',
-        color: '#FFFFFF',
-        marginBottom: 4
-    },
-
-    sub: {
-        fontSize: 14,
-        color: '#94A3B8',
-        marginBottom: 20
-    },
-
-    card: {
-        backgroundColor: '#1E293B',
-        borderColor: '#334155',
-        borderWidth: 1,
-        borderRadius: 8,
-        padding: 14,
-        gap: 4
-    },
-
-    cardTop: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        marginBottom: 6
-    },
-
-    user: {
-        color: '#FFFFFF',
-        fontSize: 16,
-        fontWeight: 'bold'
-    },
-
-    badgeOk: {
-        color: '#34D399',
-        fontSize: 12,
-        fontWeight: 'bold'
-    },
-
-    badgeWait: {
-        color: '#FBBF24',
-        fontSize: 12,
-        fontWeight: 'bold'
-    },
-
-    label: {
-        color: '#94A3B8',
-        fontSize: 12,
-        marginTop: 4
-    },
-
-    course: {
-        color: '#E2E8F0',
-        fontSize: 14,
-        fontWeight: '600'
-    },
-
-    btn: {
-        backgroundColor: '#4F46E5',
-        padding: 12,
-        borderRadius: 8,
-        alignItems: 'center',
-        marginTop: 10
-    },
-
-    btnText: {
-        color: '#FFFFFF',
-        fontWeight: 'bold'
-    },
-
-    empty: {
-        color: '#94A3B8',
-        textAlign: 'center',
-        marginTop: 30
-    },
-
-    navigationButtons: {
-        flexDirection: 'row',
-        gap: 12,
-        marginTop: 20
-    },
-
-    back: {
-        flex: 1,
-        backgroundColor: '#334155',
-        padding: 14,
-        borderRadius: 8,
-        alignItems: 'center'
-    },
-
-    next: {
-        flex: 1,
-        backgroundColor: '#4F46E5',
-        padding: 14,
-        borderRadius: 8,
-        alignItems: 'center'
-    },
-
-    navigationText: {
-        color: '#FFFFFF',
-        fontWeight: 'bold'
-    },
-    btnBack: {
-        backgroundColor: '#334155',
-        padding: 14,
-        borderRadius: 8,
-        alignItems: 'center',
-        marginTop: 10
-    },
-    btnBackText: {
-        color: '#94A3B8',
-        fontWeight: 'bold'
+            const registros = await repositorio.consultar('SELECT q.*,v.titulo,i.id intercambio FROM solicitudes q JOIN servicios v ON v.id=q.servicio_id LEFT JOIN intercambios i ON i.solicitud_id=q.id WHERE solicitante_id=? OR proveedor_id=? ORDER BY q.id DESC', [usuarioId, usuarioId]);
+            setFilas(registros);
+            setUsuario(usuarioSesion);
+            setMensaje('');
+        }
+        catch (e) {
+            setUsuario(null);
+            setFilas([]);
+            setMensaje(e.message);
+        }
     }
-
-});
+    useFocusEffect(useCallback(() => { cargar(); }, []));
+    async function realizar(fn) {
+        try {
+            await fn();
+            await cargar();
+            setMensaje('Operación realizada');
+        }
+        catch (e) {
+            setMensaje(e.message);
+            Alert.alert('Nexo', e.message);
+        }
+    }
+    if (!usuario)
+        return <SafeAreaView style={estilos.root}>
+            {texto(mensaje || 'Cargando…')}
+            {boton('Inicio de sesión', () => router.replace('/InicioSesion'))}
+        </SafeAreaView>;
+    const contenido = filas.map(v => tarjeta(v.id, <>
+        {texto(v.titulo + ' · ' + v.estado)}
+        {texto(creditos(v.minutos) + ' · ' + (v.proveedor_id === usuario.id ? 'Recibida' : 'Enviada'))}
+        {v.estado === 'Pendiente' && v.proveedor_id === usuario.id && ['Aceptar', 'Rechazar'].map(a => boton(a, () => realizar(() => servicio.resolverSolicitud(v.id, a))))}
+        {['Pendiente', 'Aceptada'].includes(v.estado) && boton('Cancelar', () => realizar(() => servicio.resolverSolicitud(v.id, 'Cancelar')))}
+        {v.estado === 'Aceptada' && v.solicitante_id === usuario.id && boton('Completar', () => realizar(() => servicio.resolverSolicitud(v.id, 'Completar')))}
+        {v.estado === 'Completada' && boton('Calificar', () => router.push({ pathname: "/CalificarCurso", params: { id: String(v.intercambio) } }))}
+        {v.intercambio && boton('Reportar problema', () => router.push({ pathname: "/NuevoReporte", params: { id: String(v.intercambio) } }))}
+    </>));
+    return (<SafeAreaView style={estilos.root}>
+      <ScrollView contentContainerStyle={{ padding: 18, gap: 12 }}>
+        <Text style={estilos.text}>nexo</Text>
+        <Text style={estilos.title}>Matriz Intercambios</Text>
+        {mensaje ? texto(mensaje) : null}
+        {contenido}
+        {Array.isArray(contenido) && !contenido.length ? texto('No hay registros todavía.') : null}
+      </ScrollView>
+    </SafeAreaView>);
+}

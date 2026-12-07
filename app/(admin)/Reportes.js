@@ -1,1 +1,3 @@
-export { default } from '../../screens/admin/Reportes';
+import Reportes from '../../screens/admin/Reportes';
+
+export default Reportes;

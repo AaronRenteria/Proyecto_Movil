@@ -13,7 +13,7 @@ import { registrarCuenta } from '../../services/usuariosService';
 
 export default function Registro() {
     const router = useRouter();
-    const [tipoCuenta, setTipoCuenta] = useState('Usuario');
+    const tipoCuenta = 'Usuario';
     const [datos, setDatos] = useState({
         codigo: '',
         correo: '',
@@ -60,69 +60,6 @@ export default function Registro() {
                 </Text>
 
                 <View style={styles.form}>
-
-                    <Text style={styles.label}>Tipo de cuenta</Text>
-
-                    <View style={styles.accountTypeContainer}>
-
-                        <Pressable
-                            style={[
-                                styles.accountTypeButton,
-                                tipoCuenta === 'Usuario' && styles.accountTypeSelected
-                            ]}
-                            onPress={() => setTipoCuenta('Usuario')}
-                        >
-                            <Text style={[
-                                styles.accountTypeText,
-                                tipoCuenta === 'Usuario' && styles.accountTypeTextSelected
-                            ]}>
-                                Usuario
-                            </Text>
-                        </Pressable>
-
-                        <Pressable
-                            style={[
-                                styles.accountTypeButton,
-                                tipoCuenta === 'Administrador' && styles.accountTypeSelected
-                            ]}
-                            onPress={() => setTipoCuenta('Administrador')}
-                        >
-                            <Text style={[
-                                styles.accountTypeText,
-                                tipoCuenta === 'Administrador' && styles.accountTypeTextSelected
-                            ]}>
-                                Administrador
-                            </Text>
-                        </Pressable>
-
-                    </View>
-
-                    {tipoCuenta === 'Administrador' && (
-                        <View style={styles.adminContainer}>
-
-                            <Text style={styles.adminTitle}>
-                                Verificación de administrador
-                            </Text>
-
-                            <Text style={styles.adminDescription}>
-                                Ingresa el código de autorización proporcionado para crear una cuenta de administrador.
-                            </Text>
-
-                            <Text style={styles.label}>
-                                Token o código de administrador
-                            </Text>
-
-                            <TextInput
-                                style={styles.input}
-                                placeholder="Ingresa tu código de administrador"
-                                placeholderTextColor="#94A3B8"
-                                keyboardType="numeric"
-                                value={datos.codigo}
-                                onChangeText={valor => actualizar('codigo', valor)}
-                            />
-
-                        </View>
-                    )}
 
                     <Text style={styles.label}>Correo electrónico</Text>
                     <TextInput

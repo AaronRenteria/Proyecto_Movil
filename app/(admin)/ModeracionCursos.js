@@ -1,1 +1,3 @@
-export { default } from '../../screens/admin/ModeracionCursos';
+import ModeracionCursos from '../../screens/admin/ModeracionCursos';
+
+export default ModeracionCursos;

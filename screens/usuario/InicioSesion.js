@@ -23,7 +23,7 @@ export default function InicioSesion() {
     const entrar = async () => {
         const respuesta = await iniciarSesion(correo, contrasena);
         setResultado(respuesta);
-        if (respuesta.ok) router.replace('/DashboardAdmin');
+        if (respuesta.ok) router.replace(respuesta.datos.rol === 'Administrador' ? '/(admin)/DashboardAdmin' : '/(usuario)/(tabs)/HomeCatalogo');
     };
 
     return (

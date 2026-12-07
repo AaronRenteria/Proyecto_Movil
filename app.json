@@ -17,23 +17,14 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       }
     },
-    "web": {
-      "favicon": "./assets/favicon.png",
-      "output": "server",
-      "bundler": "metro"
-    },
     "plugins": [
-      [
-        "expo-router",
-        {
-          "headers": {
-            "Cross-Origin-Embedder-Policy": "credentialless",
-            "Cross-Origin-Opener-Policy": "same-origin"
-          }
-        }
-      ],
+      "expo-router",
       "expo-sqlite"
     ],
-    "scheme": "proyectomovil"
+    "scheme": "proyectomovil",
+    "platforms": [
+      "android",
+      "ios"
+    ]
   }
 }

@@ -7,7 +7,7 @@ export default function AdminLayout() {
     const [sesion, setSesion] = useState(undefined);
 
     useEffect(() => {
-        obtenerSesion().then(setSesion);
+        obtenerSesion().then(setSesion).catch(() => setSesion(null));
     }, []);
 
     if (sesion === undefined) {

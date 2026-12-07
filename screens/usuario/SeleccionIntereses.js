@@ -1,134 +1,61 @@
+import React, { useState, useCallback } from 'react';
+import { Text, ScrollView, Alert } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter, useFocusEffect } from 'expo-router';
+import * as repositorio from '../../repositories/usuariosRepository';
+import * as servicio from '../../services/usuariosService';
 
-import React from 'react';
-import { SafeAreaView, FlatList, View, Text, Pressable, StyleSheet } from 'react-native';
+import estilos from '../estilos';
+import { boton, texto } from '../elementos';
+export default function SeleccionIntereses() {
+    const router = useRouter();
+    const [usuario, setUsuario] = useState(null);
+    const [mensaje, setMensaje] = useState('');
+    const [filas, setFilas] = useState([]);
+    const [categorias, setCategorias] = useState([]);
+    async function cargar() {
+        try {
+            const usuarioSesion = await servicio.usuario();
+            const usuarioId = usuarioSesion.id;
+            setCategorias(await repositorio.consultar('SELECT * FROM categorias WHERE activo=1'));
 
-const intereses = [
-    { id: '1', nombre: 'React', selected: true },
-    { id: '2', nombre: 'JavaScript', selected: true },
-    { id: '3', nombre: 'SQL', selected: false },
-    { id: '4', nombre: 'Python', selected: false },
-    { id: '5', nombre: 'Java', selected: false },
-    { id: '6', nombre: 'C++', selected: false },
-    { id: '7', nombre: 'C#', selected: false },
-    { id: '8', nombre: 'XAMPP', selected: false },
-];
-
-export default function SeleccionIntereses({ navigation }) {
-    return (
-        <SafeAreaView style={styles.container}>
-            <FlatList
-                data={intereses}
-                keyExtractor={item => item.id}
-                numColumns={2}
-                contentContainerStyle={styles.content}
-                ListHeaderComponent={
-                    <View>
-                        <Text style={styles.step}>Paso 1 de 1</Text>
-                        <Text style={styles.title}>¿Qué quieres aprender?</Text>
-                        <Text style={styles.sub}>
-                            Elige tus tecnologías de interés para mostrarte cursos a tu medida.
-                        </Text>
-                    </View>
-                }
-                renderItem={({ item }) => (
-                    <Pressable style={[styles.chip, item.selected && styles.chipSelected]}>
-                        <Text style={[styles.chipText, item.selected && styles.chipTextSelected]}>
-                            {item.nombre}
-                        </Text>
-                    </Pressable>
-                )}
-                ListFooterComponent={
-                    <View>
-                        <Pressable
-                            style={styles.btnBack}
-                            onPress={() => navigation.navigate('Inicios')}
-                        >
-                            <Text style={styles.btnBackText}>
-                                Regresar al Menu
-                            </Text>
-                        </Pressable>
-                    </View>
-                }
-            />
-        </SafeAreaView>
-    );
-}
-
-const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: '#0F172A'
-    },
-    content: {
-        padding: 20,
-        paddingTop: 40
-    },
-    step: {
-        fontSize: 12,
-        color: '#818CF8',
-        fontWeight: 'bold',
-        marginBottom: 4
-    },
-    title: {
-        fontSize: 24,
-        fontWeight: 'bold',
-        color: '#FFFFFF',
-        marginBottom: 4
-    },
-    sub: {
-        fontSize: 14,
-        color: '#94A3B8',
-        marginBottom: 20
-    },
-    chip: {
-        flex: 1,
-        margin: 6,
-        paddingVertical: 22,
-        backgroundColor: '#1E293B',
-        borderColor: '#334155',
-        borderWidth: 1,
-        borderRadius: 8,
-        alignItems: 'center'
-    },
-    chipSelected: {
-        backgroundColor: '#4F46E5',
-        borderColor: '#4F46E5'
-    },
-    chipText: {
-        color: '#CBD5E1',
-        fontSize: 16,
-        fontWeight: '600'
-    },
-    chipTextSelected: {
-        color: '#FFFFFF'
-    },
-    btn: {
-        backgroundColor: '#4F46E5',
-        padding: 14,
-        borderRadius: 8,
-        alignItems: 'center',
-        marginTop: 20
-    },
-    btnText: {
-        color: '#FFFFFF',
-        fontWeight: 'bold'
-    },
-    back: {
-        backgroundColor: '#334155',
-        padding: 14,
-        borderRadius: 8,
-        alignItems: 'center',
-        marginTop: 12
-    },
-    btnBack: {
-        backgroundColor: '#334155',
-        padding: 14,
-        borderRadius: 8,
-        alignItems: 'center',
-        marginTop: 10
-    },
-    btnBackText: {
-        color: '#94A3B8',
-        fontWeight: 'bold'
+            const registros = await repositorio.consultar('SELECT * FROM intereses WHERE usuario_id=?', [usuarioId]);
+            setFilas(registros);
+            setUsuario(usuarioSesion);
+            setMensaje('');
+        }
+        catch (e) {
+            setUsuario(null);
+            setFilas([]);
+            setMensaje(e.message);
+        }
     }
-});
+    useFocusEffect(useCallback(() => { cargar(); }, []));
+    async function realizar(fn) {
+        try {
+            await fn();
+            await cargar();
+            setMensaje('Operación realizada');
+        }
+        catch (e) {
+            setMensaje(e.message);
+            Alert.alert('Nexo', e.message);
+        }
+    }
+    if (!usuario)
+        return <SafeAreaView style={estilos.root}>
+            {texto(mensaje || 'Cargando…')}
+            {boton('Inicio de sesión', () => router.replace('/InicioSesion'))}
+        </SafeAreaView>;
+    const contenido = categorias.map(c => boton((filas.some(v => v.categoria_id === c.id) ? '✓ ' : '') + c.nombre, () => realizar(() => filas.some(v => v.categoria_id === c.id) ? repositorio.ejecutar('DELETE FROM intereses WHERE usuario_id=? AND categoria_id=?', [usuario.id, c.id]) : repositorio.ejecutar('INSERT INTO intereses VALUES(?,?)', [usuario.id, c.id]))));
+    return (<SafeAreaView style={estilos.root}>
+      <ScrollView contentContainerStyle={{ padding: 18, gap: 12 }}>
+        <Text style={estilos.text}>nexo</Text>
+        {boton('← Regresar', () => router.canGoBack() ? router.back() : router.replace('/'))}
+        <Text style={estilos.title}>Seleccion Intereses</Text>
+        {mensaje ? texto(mensaje) : null}
+        {contenido}
+        {Array.isArray(contenido) && !contenido.length ? texto('No hay registros todavía.') : null}
+      </ScrollView>
+    </SafeAreaView>);
+}

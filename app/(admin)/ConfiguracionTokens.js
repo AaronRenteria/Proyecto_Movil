@@ -1,1 +1,3 @@
-export { default } from '../../screens/admin/ConfiguracionTokens';
+import ConfiguracionTokens from '../../screens/admin/ConfiguracionTokens';
+
+export default ConfiguracionTokens;

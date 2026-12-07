@@ -1,398 +1,140 @@
-import * as repositorio from '../repositories/usuariosRepository';
-
+import * as r from '../repositories/usuariosRepository';
+import { hash } from '../database/database';
 export const CATEGORIAS = ['Todos', 'Programación', 'Diseño', 'Marketing', 'Idiomas'];
-
-export const CODIGO_ADMIN = '1234';
-
-export const CURSO_INTERCAMBIO = {
-    id: 1,
-    titulo: 'React desde cero',
-    instructor: 'Carlos Méndez',
-    categoria: 'Programación',
-    costo: 50
-};
-
-const FILTROS_INICIALES = { texto: '', categoria: 'Todos' };
-const BORRADOR_INICIAL = { titulo: '', categoria: '', descripcion: '', precio: '' };
-const CALIFICACION_TEXTO = ['', 'Malo', 'Regular', 'Bueno', 'Muy bueno', 'Excelente'];
-const CORREO_VALIDO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-const exito = (mensaje, datos) => ({ ok: true, mensaje, datos });
-const error = mensaje => ({ ok: false, mensaje });
-
-const fechaHoy = () =>
-    new Date().toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' }).replace('.', '');
-
-const esEnteroNoNegativo = valor => /^\d+$/.test(String(valor ?? '').trim());
-
-async function protegido(operacion) {
-    try {
-        return await operacion();
-    } catch (e) {
-        return error('No se pudo completar la operación en la base de datos.');
-    }
+export const CODIGO_ADMIN = '';
+function error(mensaje) {
+  return {
+    ok: false,
+    mensaje
+  };
 }
-
-export async function obtenerReglasTokens() {
-    const reglas = await repositorio.consultarReglas();
-    return {
-        bono: String(reglas?.bono ?? ''),
-        recompensa: String(reglas?.recompensa ?? '')
-    };
+function exito(mensaje, datos) {
+  return {
+    ok: true,
+    mensaje,
+    datos
+  };
 }
-
-export async function guardarReglasTokens(reglas) {
-    const { bono, recompensa } = reglas;
-    if (!esEnteroNoNegativo(bono) || !esEnteroNoNegativo(recompensa)) {
-        return error('Todos los campos deben ser números enteros positivos.');
-    }
-    return protegido(async () => {
-        await repositorio.actualizarReglas(Number(bono), Number(recompensa));
-        await repositorio.insertarActividad('Reglas de créditos actualizadas');
-        return exito('Reglas guardadas correctamente.', await obtenerReglasTokens());
-    });
-}
-
-export async function obtenerUsuarios() {
-    return repositorio.consultarUsuarios();
-}
-
-export async function cambiarEstadoUsuario(id) {
-    return protegido(async () => {
-        const usuario = await repositorio.consultarUsuarioPorId(id);
-        if (!usuario) return error('Usuario no encontrado.');
-        const sesion = await repositorio.consultarSesion();
-        if (sesion?.id === usuario.id) return error('No puedes suspender tu propia cuenta.');
-        const estado = usuario.estado === 'Activo' ? 'Suspendido' : 'Activo';
-        await repositorio.actualizarEstadoUsuario(id, estado);
-        await repositorio.insertarActividad(`Usuario ${estado === 'Activo' ? 'reactivado' : 'suspendido'}: ${usuario.nombre}`);
-        return exito(`${usuario.nombre} ahora está ${estado}.`, await repositorio.consultarUsuarios());
-    });
-}
-
-export async function editarUsuario(id, nombre, correo) {
-    if (!nombre || nombre.trim().length < 3) return error('El nombre debe tener al menos 3 caracteres.');
-    if (!CORREO_VALIDO.test((correo ?? '').trim())) return error('El correo no es válido.');
-    return protegido(async () => {
-        if (await repositorio.existeCorreo(correo.trim(), id)) return error('Ese correo ya pertenece a otro usuario.');
-        await repositorio.actualizarDatosUsuario(id, nombre.trim(), correo.trim().toLowerCase());
-        await repositorio.insertarActividad(`Usuario editado: ${nombre.trim()}`);
-        return exito('Usuario actualizado.', await repositorio.consultarUsuarios());
-    });
-}
-
-export async function obtenerCursosPendientes() {
-    return repositorio.consultarCursosPorEstado('Pendiente');
-}
-
-async function resolverCursoPendiente(id, aprobar) {
-    return protegido(async () => {
-        const curso = await repositorio.consultarCursoPorId(id);
-        if (!curso || curso.estado !== 'Pendiente') return error('Curso no encontrado.');
-        await repositorio.actualizarEstadoCurso(id, aprobar ? 'Aprobado' : 'Rechazado');
-        await repositorio.insertarActividad(`Curso ${aprobar ? 'aprobado' : 'rechazado'}: ${curso.titulo}`);
-        return exito(
-            `"${curso.titulo}" fue ${aprobar ? 'aprobado' : 'rechazado'}.`,
-            await repositorio.consultarCursosPorEstado('Pendiente')
-        );
-    });
-}
-
-export const aprobarCurso = id => resolverCursoPendiente(id, true);
-export const rechazarCurso = id => resolverCursoPendiente(id, false);
-
-export async function obtenerReportes() {
-    return repositorio.consultarReportesAbiertos();
-}
-
-async function cerrarReporte(id, estado, accion) {
-    return protegido(async () => {
-        const reporte = await repositorio.consultarReportePorId(id);
-        if (!reporte || reporte.estado !== 'Abierto') return error('Reporte no encontrado.');
-        await repositorio.actualizarEstadoReporte(id, estado);
-        await repositorio.insertarActividad(`Reporte ${accion}: #${reporte.id} de ${reporte.usuario}`);
-        return exito(`Reporte de ${reporte.usuario} ${accion}.`, await repositorio.consultarReportesAbiertos());
-    });
-}
-
-export const resolverReporte = id => cerrarReporte(id, 'Resuelto', 'resuelto');
-export const descartarReporte = id => cerrarReporte(id, 'Descartado', 'descartado');
-
-export async function obtenerResumenAdmin() {
-    const [usuarios, cursosActivos, saldo, intercambios, actividad] = await Promise.all([
-        repositorio.consultarUsuarios(),
-        repositorio.contarCursosPorEstado('Aprobado'),
-        repositorio.consultarSaldo(),
-        repositorio.contarBiblioteca(),
-        repositorio.consultarActividadReciente(5)
-    ]);
-    return {
-        metricas: [
-            { id: '1', titulo: 'Usuarios Totales', valor: String(usuarios.length) },
-            { id: '2', titulo: 'Cursos Activos', valor: String(cursosActivos) },
-            { id: '3', titulo: 'Créditos Circulando', valor: String(saldo) },
-            { id: '4', titulo: 'Intercambios', valor: String(intercambios) }
-        ],
-        actividad: actividad.map(fila => fila.texto)
-    };
-}
-
-export async function obtenerLecciones() {
-    return repositorio.consultarLecciones();
-}
-
-export function calcularProgreso(lecciones) {
-    const completadas = lecciones.filter(l => l.estado === 'Completada').length;
-    const total = lecciones.length;
-    const porcentaje = total === 0 ? 0 : Math.round((completadas / total) * 100);
-    const actual = lecciones.find(l => l.estado === 'En curso') ?? lecciones[lecciones.length - 1];
-    return { completadas, total, porcentaje, actual };
-}
-
-export async function completarLeccionActual() {
-    return protegido(async () => {
-        const lecciones = await repositorio.consultarLecciones();
-        const indice = lecciones.findIndex(l => l.estado === 'En curso');
-        if (indice === -1) return error('Ya completaste todas las lecciones.');
-        await repositorio.actualizarEstadoLeccion(lecciones[indice].id, 'Completada');
-        if (lecciones[indice + 1]) {
-            await repositorio.actualizarEstadoLeccion(lecciones[indice + 1].id, 'En curso');
-        }
-        return exito(`Lección "${lecciones[indice].titulo}" completada.`, await repositorio.consultarLecciones());
-    });
-}
-
-export async function reiniciarCurso() {
-    return protegido(async () => {
-        await repositorio.reiniciarLecciones();
-        return exito('Progreso reiniciado.', await repositorio.consultarLecciones());
-    });
-}
-
-export function calcularSaldo(movimientos) {
-    return movimientos.reduce(
-        (total, m) => total + (m.tipo === 'ganado' ? m.cantidad : -m.cantidad),
-        0
-    );
-}
-
-export async function obtenerBilletera() {
-    const movimientos = await repositorio.consultarMovimientos();
-    return {
-        saldo: calcularSaldo(movimientos),
-        secciones: [
-            { title: 'Créditos ganados', data: movimientos.filter(m => m.tipo === 'ganado') },
-            { title: 'Créditos gastados', data: movimientos.filter(m => m.tipo === 'gastado') }
-        ].filter(s => s.data.length > 0)
-    };
-}
-
-export async function obtenerFiltros() {
-    return (await repositorio.consultarAjuste('filtros')) ?? FILTROS_INICIALES;
-}
-
-export async function buscarCursos(texto, categoria) {
-    const filtros = {
-        texto: texto ?? '',
-        categoria: CATEGORIAS.includes(categoria) ? categoria : 'Todos'
-    };
-    await repositorio.guardarAjuste('filtros', filtros);
-    return repositorio.buscarEnCatalogo(filtros.texto.trim(), filtros.categoria);
-}
-
-export async function limpiarFiltros() {
-    await repositorio.eliminarAjuste('filtros');
-    return FILTROS_INICIALES;
-}
-
-export function textoCalificacion(estrellas) {
-    return CALIFICACION_TEXTO[estrellas] ?? '';
-}
-
-export async function obtenerCalificacion() {
-    return (await repositorio.consultarUltimaCalificacion()) ?? { estrellas: 4, comentario: '' };
-}
-
-export async function guardarCalificacion(estrellas, comentario) {
-    if (!Number.isInteger(estrellas) || estrellas < 1 || estrellas > 5) {
-        return error('Selecciona entre 1 y 5 estrellas.');
-    }
-    if (!comentario || comentario.trim().length < 10) {
-        return error('El comentario debe tener al menos 10 caracteres.');
-    }
-    return protegido(async () => {
-        const calificacion = { estrellas, comentario: comentario.trim(), fecha: fechaHoy() };
-        await repositorio.insertarCalificacion(calificacion.estrellas, calificacion.comentario, calificacion.fecha);
-        await repositorio.insertarActividad(`Nueva calificación de ${estrellas} estrellas: React desde cero`);
-        return exito('¡Gracias! Tu calificación fue guardada.', calificacion);
-    });
-}
-
-export async function obtenerFavoritos() {
-    return repositorio.consultarFavoritos();
-}
-
-export async function quitarFavorito(id) {
-    return protegido(async () => {
-        const favorito = await repositorio.consultarFavoritoPorId(id);
-        if (!favorito) return error('El curso ya no está en favoritos.');
-        await repositorio.desactivarFavorito(id);
-        return exito(`"${favorito.nombre}" se quitó de favoritos.`, await repositorio.consultarFavoritos());
-    });
-}
-
-export async function restaurarFavoritos() {
-    await repositorio.restablecerFavoritos();
-    return repositorio.consultarFavoritos();
-}
-
-export async function obtenerCuenta() {
-    const sesion = await repositorio.consultarSesion();
-    if (!sesion) return { nombre: '', correo: '', notificaciones: true, perfilVisible: false };
-    const usuario = await repositorio.consultarUsuarioPorId(sesion.id);
-    return {
-        nombre: usuario.nombre,
-        correo: usuario.correo,
-        notificaciones: usuario.notificaciones === 1,
-        perfilVisible: usuario.perfil_visible === 1
-    };
-}
-
-export async function guardarCuenta(datos) {
-    const { nombre, correo, contrasena, confirmacion, notificaciones, perfilVisible } = datos;
-    if (!nombre || nombre.trim().length < 3) return error('El nombre debe tener al menos 3 caracteres.');
-    if (!CORREO_VALIDO.test((correo ?? '').trim())) return error('Ingresa un correo electrónico válido.');
-    if (contrasena || confirmacion) {
-        if ((contrasena ?? '').length < 8) return error('La contraseña debe tener mínimo 8 caracteres.');
-        if (contrasena !== confirmacion) return error('Las contraseñas no coinciden.');
-    }
-    return protegido(async () => {
-        const sesion = await repositorio.consultarSesion();
-        if (!sesion) return error('Inicia sesión para editar tu cuenta.');
-        if (await repositorio.existeCorreo(correo.trim(), sesion.id)) return error('Ese correo ya está registrado.');
-        const cuenta = {
-            nombre: nombre.trim(),
-            correo: correo.trim().toLowerCase(),
-            notificaciones: Boolean(notificaciones),
-            perfilVisible: Boolean(perfilVisible)
-        };
-        await repositorio.actualizarPreferencias(sesion.id, cuenta);
-        if (contrasena) await repositorio.actualizarContrasena(sesion.id, contrasena);
-        return exito(contrasena ? 'Datos y contraseña actualizados.' : 'Cambios guardados.', cuenta);
-    });
-}
-
-export async function obtenerResumenIntercambio() {
-    const [saldo, adquirido] = await Promise.all([
-        repositorio.consultarSaldo(),
-        repositorio.existeEnBiblioteca(CURSO_INTERCAMBIO.id)
-    ]);
-    return {
-        curso: CURSO_INTERCAMBIO,
-        saldo,
-        restante: saldo - CURSO_INTERCAMBIO.costo,
-        adquirido
-    };
-}
-
-export async function confirmarIntercambio() {
-    return protegido(async () => {
-        const resumen = await obtenerResumenIntercambio();
-        if (resumen.adquirido) return error('Este curso ya está en tu biblioteca.');
-        if (resumen.saldo < CURSO_INTERCAMBIO.costo) return error('No tienes créditos suficientes para este intercambio.');
-        await repositorio.registrarIntercambio(CURSO_INTERCAMBIO, fechaHoy());
-        return exito('Intercambio realizado. El curso se agregó a tu biblioteca.', await obtenerResumenIntercambio());
-    });
-}
-
-export async function obtenerBorradorCurso() {
-    return (await repositorio.consultarAjuste('borradorCurso')) ?? BORRADOR_INICIAL;
-}
-
-export async function guardarBorradorCurso(curso) {
-    await repositorio.guardarAjuste('borradorCurso', curso);
-}
-
-export async function crearCurso(curso) {
-    const { titulo, categoria, descripcion, precio } = curso;
-    if (!titulo || titulo.trim().length < 5) return error('El título debe tener al menos 5 caracteres.');
-    if (!categoria || categoria.trim().length < 3) return error('Ingresa una categoría válida.');
-    if (!descripcion || descripcion.trim().length < 20) return error('La descripción debe tener al menos 20 caracteres.');
-    if (!esEnteroNoNegativo(precio) || Number(precio) < 1 || Number(precio) > 500) {
-        return error('El precio debe ser un número entre 1 y 500 créditos.');
-    }
-    return protegido(async () => {
-        const sesion = await repositorio.consultarSesion();
-        const nuevo = {
-            titulo: titulo.trim(),
-            autor: sesion?.nombre ?? 'Usuario',
-            categoria: categoria.trim(),
-            descripcion: descripcion.trim(),
-            precio: Number(precio)
-        };
-        const id = await repositorio.insertarCurso(nuevo);
-        await repositorio.eliminarAjuste('borradorCurso');
-        await repositorio.insertarActividad(`Curso enviado a revisión: ${nuevo.titulo}`);
-        return exito('Curso enviado a moderación.', { id, ...nuevo });
-    });
-}
-
-export async function registrarCuenta(datos) {
-    const { tipoCuenta, codigo, correo, nombre, contrasena, confirmacion, aceptaTerminos } = datos;
-    if (tipoCuenta === 'Administrador' && (codigo ?? '').trim() !== CODIGO_ADMIN) {
-        return error('El código de administrador no es válido.');
-    }
-    if (!CORREO_VALIDO.test((correo ?? '').trim())) return error('Ingresa un correo electrónico válido.');
-    if (!nombre || nombre.trim().length < 3) return error('El nombre debe tener al menos 3 caracteres.');
-    if (!contrasena || contrasena.length < 8 || !/[a-zA-Z]/.test(contrasena) || !/\d/.test(contrasena)) {
-        return error('La contraseña debe tener al menos 8 caracteres, letras y números.');
-    }
-    if (contrasena !== confirmacion) return error('Las contraseñas no coinciden.');
-    if (!aceptaTerminos) return error('Debes aceptar los términos de uso.');
-
-    return protegido(async () => {
-        const correoLimpio = correo.trim().toLowerCase();
-        if (await repositorio.existeCorreo(correoLimpio)) return error('Ya existe una cuenta con ese correo.');
-        await repositorio.insertarUsuario({
-            nombre: nombre.trim(),
-            correo: correoLimpio,
-            contrasena,
-            rol: tipoCuenta === 'Administrador' ? 'Administrador' : 'Usuario'
-        });
-        await repositorio.insertarActividad(`Nuevo usuario registrado: ${nombre.trim()}`);
-        return exito('Cuenta creada. Ya puedes iniciar sesión.', { correo: correoLimpio });
-    });
-}
-
-export async function iniciarSesion(correo, contrasena) {
-    if (!CORREO_VALIDO.test((correo ?? '').trim())) return error('Ingresa un correo electrónico válido.');
-    if (!contrasena) return error('Ingresa tu contraseña.');
-
-    return protegido(async () => {
-        const usuario = await repositorio.consultarUsuarioPorCorreo(correo.trim());
-        if (!usuario || !usuario.contrasena || usuario.contrasena !== contrasena) {
-            return error('Correo o contraseña incorrectos.');
-        }
-        if (usuario.estado === 'Suspendido') return error('Tu cuenta está suspendida.');
-        if (usuario.rol !== 'Administrador') return error('Por ahora solo las cuentas de administrador pueden ingresar.');
-
-        await repositorio.guardarSesion(usuario.id);
-        const sesion = { id: usuario.id, nombre: usuario.nombre, correo: usuario.correo, rol: usuario.rol };
-        return exito(`Bienvenido, ${sesion.nombre}.`, sesion);
-    });
-}
-
 export async function obtenerSesion() {
-    try {
-        return await repositorio.consultarSesion();
-    } catch (e) {
-        return null;
-    }
+  return r.primero("SELECT u.id,u.nombre,u.correo,u.rol,u.estado,u.descripcion,u.fecha,u.notificaciones,u.perfil_visible FROM sesion s JOIN usuarios u ON u.id=s.usuario_id WHERE s.id=1 AND u.estado='Activo'");
 }
-
-export async function cerrarSesion() {
-    return protegido(async () => {
-        await repositorio.eliminarSesion();
-        return exito('Sesión cerrada.');
+export async function iniciarSesion(correo, contrasena) {
+  try {
+    const u = await r.primero('SELECT * FROM usuarios WHERE correo=?', [correo.trim()]);
+    if (!u || u.contrasena !== (await hash(contrasena))) return error('Correo o contraseña incorrectos.');
+    if (u.estado !== 'Activo') return error('Cuenta suspendida.');
+    await r.ejecutar('INSERT OR REPLACE INTO sesion VALUES(1,?)', [u.id]);
+    return exito('Bienvenido', await obtenerSesion());
+  } catch (e) {
+    return error(e.message);
+  }
+}
+export async function registrarCuenta(d) {
+  try {
+    if (d.tipoCuenta === 'Administrador') return error('Usa la cuenta administrativa de prueba.');
+    if (!d.nombre || d.nombre.trim().length < 3 || !/^\S+@\S+\.\S+$/.test(d.correo)) return error('Revisa nombre y correo.');
+    if (!d.contrasena || d.contrasena.length < 8 || !/[a-z]/i.test(d.contrasena) || !/\d/.test(d.contrasena) || d.contrasena !== d.confirmacion || !d.aceptaTerminos) return error('Revisa contraseña y términos.');
+    const clave = await hash(d.contrasena);
+    await r.transaccion(async function (db) {
+      const u = await db.runAsync('INSERT INTO usuarios(nombre,correo,contrasena) VALUES(?,?,?)', [d.nombre.trim(), d.correo.trim().toLowerCase(), clave]);
+      const regla = await db.getFirstAsync('SELECT bono FROM reglas');
+      if (regla.bono > 0) await db.runAsync("INSERT INTO movimientos(usuario_id,titulo,minutos) VALUES(?,'Bono inicial',?)", [u.lastInsertRowId, regla.bono]);
     });
+    return exito('Cuenta creada', {
+      correo: d.correo
+    });
+  } catch (e) {
+    return error('No se pudo registrar: ' + e.message);
+  }
+}
+export async function cerrarSesion() {
+  await r.ejecutar('DELETE FROM sesion');
+  return exito('Sesión cerrada');
+}
+export async function usuario() {
+  const u = await obtenerSesion();
+  if (!u) throw Error('Inicia sesión');
+  return u;
+}
+export async function admin() {
+  const u = await usuario();
+  if (u.rol !== 'Administrador') throw Error('Acceso restringido');
+  return u;
+}
+export async function saldo(id, db) {
+  const q = db || {
+    getFirstAsync: r.primero
+  };
+  const fila = await q.getFirstAsync('SELECT COALESCE(SUM(minutos),0) total FROM movimientos WHERE usuario_id=?', [id]);
+  return fila.total;
+}
+export async function disponible(id, db) {
+  const q = db || {
+    getFirstAsync: r.primero
+  };
+  const f = await q.getFirstAsync("SELECT COALESCE(SUM(minutos),0) total FROM solicitudes WHERE solicitante_id=? AND estado='Aceptada'", [id]);
+  return (await saldo(id, db)) - f.total;
+}
+export async function solicitar(id) {
+  const u = await usuario();
+  await r.transaccion(async function (db) {
+    const s = await db.getFirstAsync("SELECT v.* FROM servicios v JOIN usuarios u ON u.id=v.usuario_id JOIN categorias c ON c.id=v.categoria_id WHERE v.id=? AND v.estado='Disponible' AND u.estado='Activo' AND c.activo=1", [id]);
+    if (!s || s.usuario_id === u.id) throw Error('Servicio no disponible o propio');
+    if (s.tipo === 'Curso' && await db.getFirstAsync('SELECT curso_id FROM biblioteca WHERE usuario_id=? AND curso_id=?', [u.id, id])) throw Error('Ya tienes este curso');
+    if ((await disponible(u.id, db)) < s.minutos) throw Error('Créditos insuficientes');
+    await db.runAsync('INSERT INTO solicitudes(servicio_id,solicitante_id,proveedor_id,minutos) VALUES(?,?,?,?)', [s.id, u.id, s.usuario_id, s.minutos]);
+    await db.runAsync('INSERT INTO actividad(usuario_id,texto) VALUES(?,?),(?,?)', [u.id, 'Solicitud enviada: '+s.titulo, s.usuario_id, 'Solicitud recibida: '+s.titulo]);
+  });
+}
+export async function resolverSolicitud(id, accion) {
+  const u = await usuario();
+  await r.transaccion(async function (db) {
+    const s = await db.getFirstAsync('SELECT * FROM solicitudes WHERE id=?', [id]);
+    if (!s) throw Error('Solicitud inexistente');
+    if (!['Aceptar','Rechazar','Cancelar','Completar'].includes(accion)) throw Error('Acción inválida');
+    if (accion === 'Aceptar' || accion === 'Rechazar') {
+      if (s.proveedor_id !== u.id || s.estado !== 'Pendiente') throw Error('Acción no permitida');
+      if (accion === 'Aceptar') {
+        const cuenta = await db.getFirstAsync("SELECT id FROM usuarios WHERE id=? AND estado='Activo'", [s.solicitante_id]);
+        if (!cuenta) throw Error('El solicitante está suspendido');
+        if ((await disponible(s.solicitante_id, db)) < s.minutos) throw Error('Saldo insuficiente');
+        await db.runAsync("UPDATE solicitudes SET estado='Aceptada' WHERE id=?", [id]);
+        await db.runAsync('INSERT INTO intercambios(solicitud_id) VALUES(?)', [id]);
+      } else await db.runAsync("UPDATE solicitudes SET estado='Rechazada' WHERE id=?", [id]);
+    } else if (accion === 'Cancelar') {
+      if (![s.solicitante_id, s.proveedor_id].includes(u.id) || !['Pendiente', 'Aceptada'].includes(s.estado)) throw Error('No se puede cancelar');
+      await db.runAsync("UPDATE solicitudes SET estado='Cancelada' WHERE id=?", [id]);
+      await db.runAsync("UPDATE intercambios SET estado='Cancelado' WHERE solicitud_id=?", [id]);
+    } else if (accion === 'Completar') {
+      if (s.solicitante_id !== u.id || s.estado !== 'Aceptada') throw Error('Solo el solicitante confirma');
+      const i = await db.getFirstAsync('SELECT id FROM intercambios WHERE solicitud_id=?', [id]);
+      if ((await saldo(u.id, db)) < s.minutos) throw Error('Saldo insuficiente');
+      await db.runAsync("INSERT INTO movimientos(usuario_id,intercambio_id,titulo,minutos) VALUES(?,?,'Intercambio',?),(?,?,'Intercambio',?)", [u.id, i.id, -s.minutos, s.proveedor_id, i.id, s.minutos]);
+      await db.runAsync("UPDATE solicitudes SET estado='Completada' WHERE id=?", [id]);
+      await db.runAsync("UPDATE intercambios SET estado='Completado' WHERE id=?", [i.id]);
+      await db.runAsync('INSERT OR IGNORE INTO biblioteca SELECT ?,id FROM cursos WHERE id=?', [u.id, s.servicio_id]);
+      await db.runAsync("INSERT INTO actividad(usuario_id,texto) VALUES(?,'Intercambio completado'),(?,'Intercambio completado')", [u.id, s.proveedor_id]);
+    }
+    await db.runAsync('INSERT INTO actividad(usuario_id,texto) VALUES(?,?),(?,?)', [s.solicitante_id, accion+' solicitud #'+id, s.proveedor_id, accion+' solicitud #'+id]);
+  });
+}
+export async function calificar(id, estrellas, comentario) {
+  const u = await usuario();
+  if (!Number.isInteger(estrellas) || estrellas < 1 || estrellas > 5 || !comentario.trim()) throw Error('Calificación inválida');
+  const i = await r.primero("SELECT i.id FROM intercambios i JOIN solicitudes s ON s.id=i.solicitud_id WHERE i.id=? AND i.estado='Completado' AND (s.solicitante_id=? OR s.proveedor_id=?)", [id, u.id, u.id]);
+  if (!i) throw Error('Intercambio no completado');
+  await r.ejecutar('INSERT INTO calificaciones(intercambio_id,usuario_id,estrellas,comentario) VALUES(?,?,?,?)', [id, u.id, estrellas, comentario]);
+}
+export async function moderar(id, aprobar) {
+  await admin();
+  await r.transaccion(async function (db) {
+    const curso = await db.getFirstAsync("SELECT * FROM servicios WHERE id=? AND tipo='Curso' AND estado='Pendiente'", [id]);
+    if (!curso) throw Error('Curso no pendiente');
+    await db.runAsync('UPDATE servicios SET estado=? WHERE id=?', [aprobar ? 'Disponible' : 'Rechazado', id]);
+    if (aprobar) {
+      const regla = await db.getFirstAsync('SELECT recompensa FROM reglas');
+      if (regla.recompensa > 0) await db.runAsync("INSERT INTO movimientos(usuario_id,titulo,minutos) VALUES(?,'Recompensa por curso aprobado',?)", [curso.usuario_id, regla.recompensa]);
+    }
+    await db.runAsync('INSERT INTO actividad(usuario_id,texto) VALUES(?,?)', [curso.usuario_id, 'Curso ' + (aprobar ? 'aprobado' : 'rechazado') + ': ' + curso.titulo]);
+  });
 }

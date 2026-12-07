@@ -1,1 +1,3 @@
-export { default } from '../../screens/admin/DashboardAdmin';
+import DashboardAdmin from '../../screens/admin/DashboardAdmin';
+
+export default DashboardAdmin;

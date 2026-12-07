@@ -1,1 +1,3 @@
-export { default } from '../../screens/admin/GestionUsuarios';
+import GestionUsuarios from '../../screens/admin/GestionUsuarios';
+
+export default GestionUsuarios;
